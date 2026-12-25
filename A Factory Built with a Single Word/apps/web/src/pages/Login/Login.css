@@ -23,25 +23,13 @@
   display: flex;
   flex-direction: column;
   color: var(--auth-ink);
-  background:
-    radial-gradient(circle at 12% 18%, rgba(226, 200, 170, 0.28), transparent 38%),
-    radial-gradient(circle at 88% 82%, rgba(214, 180, 146, 0.22), transparent 38%),
-    radial-gradient(circle at 52% 40%, rgba(255, 253, 249, 0.8), transparent 48%),
-    linear-gradient(135deg, var(--auth-bg-1) 0%, var(--auth-bg-2) 54%, var(--auth-bg-3) 100%);
+  background: #ede2d3;
 }
 
-/* Subtle architectural grid overlay */
-.auth-page::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.36;
-  background-image:
-    linear-gradient(rgba(154, 122, 92, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(154, 122, 92, 0.07) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(circle at 50% 48%, #000 32%, transparent 86%);
+/* Remove legacy CSS grid overlay so the architectural photograph breathes cleanly */
+.auth-page::before,
+.auth-page::after {
+  display: none;
 }
 
 .auth-ambient {
@@ -52,45 +40,277 @@
   z-index: 0;
 }
 
-.ambient-ring {
+/* Exact 16:9 cover stage so planet & alien effects stay locked onto the illustration at any viewport */
+.auth-art-frame {
   position: absolute;
-  border-radius: 50%;
-  border: 1px solid rgba(164, 130, 98, 0.15);
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 177.78vh);
+  height: max(56.25vw, 100vh);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
-.ambient-ring-one {
-  width: 680px;
-  height: 680px;
-  left: -180px;
-  bottom: -240px;
-}
-.ambient-ring-two {
-  width: 480px;
-  height: 480px;
-  right: -120px;
-  top: -160px;
-  border-style: dashed;
-  border-color: rgba(181, 131, 95, 0.2);
-  animation: auth-spin 64s linear infinite;
-}
-.ambient-orb {
+
+.auth-art-base {
   position: absolute;
-  border-radius: 50%;
-  filter: blur(46px);
-  opacity: 0.42;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.04) saturate(1.06);
+  user-select: none;
 }
-.ambient-orb-one {
-  width: 280px;
-  height: 280px;
-  left: 6%;
+
+/* ---- Planet rotating galaxy & golden orbital rings ---- */
+.auth-planet-fx {
+  position: absolute;
+  left: 79.4%;
+  top: 43.2%;
+  width: 24%;
+  height: 42.6%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.planet-galaxy-spin {
+  position: absolute;
+  left: 14%;
+  top: 14%;
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  background-image: url('/login-backdrop.jpg');
+  background-size: 580% 326%;
+  background-position: 83.2% 43.5%;
+  opacity: 0.72;
+  mix-blend-mode: screen;
+  mask-image: radial-gradient(circle, #000 44%, rgba(0, 0, 0, 0.4) 60%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle, #000 44%, rgba(0, 0, 0, 0.4) 60%, transparent 72%);
+  animation: auth-galaxy-spin 34s linear infinite;
+}
+
+.planet-core-pulse {
+  position: absolute;
+  left: 22%;
   top: 22%;
-  background: radial-gradient(circle, rgba(228, 200, 168, 0.5), transparent 70%);
+  width: 56%;
+  height: 56%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 240, 200, 0.45) 0%,
+    rgba(218, 174, 112, 0.22) 45%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  animation: auth-core-breathe 4.6s ease-in-out infinite;
 }
-.ambient-orb-two {
-  width: 340px;
-  height: 340px;
-  right: 8%;
-  bottom: 14%;
-  background: radial-gradient(circle, rgba(212, 178, 146, 0.34), transparent 70%);
+
+.planet-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.planet-ring-outer {
+  width: 112%;
+  height: 40%;
+  border: 1.5px solid rgba(255, 232, 180, 0.55);
+  box-shadow: 0 0 18px rgba(226, 182, 112, 0.35), inset 0 0 10px rgba(255, 236, 196, 0.25);
+  transform: translate(-50%, -50%) rotate(-18deg);
+  animation: auth-ring-orbit-a 14s linear infinite;
+}
+
+.planet-ring-inner {
+  width: 96%;
+  height: 30%;
+  border: 1.5px dashed rgba(255, 244, 214, 0.62);
+  transform: translate(-50%, -50%) rotate(22deg);
+  animation: auth-ring-orbit-b 18s linear infinite reverse;
+}
+
+.planet-satellite {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 108%;
+  height: 38%;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  animation: auth-sat-spin 9s linear infinite;
+}
+
+.planet-satellite::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff9e8;
+  box-shadow: 0 0 12px 3px rgba(255, 224, 150, 0.9), 0 0 24px 6px rgba(196, 146, 82, 0.45);
+}
+
+@keyframes auth-galaxy-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes auth-core-breathe {
+  0%, 100% { transform: scale(0.94); opacity: 0.65; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes auth-ring-orbit-a {
+  0% { transform: translate(-50%, -50%) rotate(-18deg) scaleY(0.98); opacity: 0.62; }
+  50% { transform: translate(-50%, -50%) rotate(-12deg) scaleY(1.06); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) rotate(-18deg) scaleY(0.98); opacity: 0.62; }
+}
+
+@keyframes auth-ring-orbit-b {
+  0% { transform: translate(-50%, -50%) rotate(22deg) scaleX(0.97); opacity: 0.55; }
+  50% { transform: translate(-50%, -50%) rotate(29deg) scaleX(1.03); opacity: 0.92; }
+  100% { transform: translate(-50%, -50%) rotate(22deg) scaleX(0.97); opacity: 0.55; }
+}
+
+@keyframes auth-sat-spin {
+  from { transform: translate(-50%, -50%) rotate(-18deg) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(-18deg) rotate(360deg); }
+}
+
+/* ---- Alien bioluminescent aura & floating hologram orb ---- */
+.auth-alien-fx {
+  position: absolute;
+  left: 55.6%;
+  top: 61.5%;
+  width: 11%;
+  height: 24%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.alien-aura {
+  position: absolute;
+  left: 16%;
+  top: 6%;
+  width: 44%;
+  height: 82%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(130, 212, 232, 0.36) 0%,
+    rgba(110, 198, 224, 0.14) 48%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  animation: auth-alien-breathe 3.8s ease-in-out infinite;
+}
+
+.alien-holo-ring {
+  position: absolute;
+  left: 52%;
+  top: 56%;
+  width: 28%;
+  height: 11%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 222, 138, 0.85);
+  box-shadow: 0 0 12px rgba(255, 206, 108, 0.65);
+  animation: auth-holo-pulse 2.6s ease-out infinite;
+}
+
+.alien-holo-orb {
+  position: absolute;
+  left: 60%;
+  top: 38%;
+  width: 13%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fffdf0 0%,
+    rgba(255, 214, 118, 0.92) 48%,
+    rgba(240, 178, 86, 0) 76%
+  );
+  box-shadow: 0 0 18px 6px rgba(255, 210, 112, 0.55);
+  animation: auth-orb-float 3.2s ease-in-out infinite;
+}
+
+.alien-mote {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 238, 178, 0.95);
+  box-shadow: 0 0 8px 2px rgba(240, 196, 112, 0.7);
+  animation: auth-mote-rise 4.4s ease-in-out infinite;
+}
+.alien-mote.mote-1 { left: 32%; bottom: 18%; animation-delay: 0s; }
+.alien-mote.mote-2 { left: 46%; bottom: 26%; animation-delay: 1.1s; background: rgba(164, 228, 244, 0.92); }
+.alien-mote.mote-3 { left: 66%; bottom: 32%; animation-delay: 2.1s; }
+.alien-mote.mote-4 { left: 26%; bottom: 34%; animation-delay: 3.0s; background: rgba(164, 228, 244, 0.9); }
+
+@keyframes auth-alien-breathe {
+  0%, 100% { transform: scale(0.92); opacity: 0.55; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+@keyframes auth-holo-pulse {
+  0% { transform: scale(0.65); opacity: 0.95; }
+  100% { transform: scale(1.85); opacity: 0; }
+}
+
+@keyframes auth-orb-float {
+  0%, 100% { transform: translateY(0) scale(0.95); }
+  50% { transform: translateY(-9px) scale(1.14); }
+}
+
+@keyframes auth-mote-rise {
+  0% { transform: translateY(0) scale(0.5); opacity: 0; }
+  25% { opacity: 0.95; }
+  100% { transform: translateY(-58px) scale(1.05); opacity: 0; }
+}
+
+.auth-ambient-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.auth-light-sweep {
+  position: absolute;
+  inset: -40% -20%;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 42%,
+    rgba(255, 250, 240, 0.22) 50%,
+    rgba(212, 160, 114, 0.12) 54%,
+    transparent 62%
+  );
+  animation: auth-sweep 11s ease-in-out infinite;
+}
+
+@keyframes auth-sweep {
+  0% { transform: translateX(-45%); opacity: 0; }
+  18% { opacity: 1; }
+  58% { opacity: 0.9; }
+  100% { transform: translateX(48%); opacity: 0; }
+}
+
+/* Minimal soft fade on the left edge behind the card; artwork on center-right stays 100% vivid */
+.auth-backdrop-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(246, 238, 226, 0.34) 0%,
+    rgba(246, 238, 226, 0.08) 32%,
+    rgba(246, 238, 226, 0) 50%
+  );
 }
 
 /* Top bar */
@@ -160,30 +380,70 @@
   box-shadow: 0 0 0 3px rgba(78, 140, 110, 0.18);
 }
 
-/* Main split stage */
+/* Main split stage: full-width frame keeping the center illustration wide open */
 .auth-stage {
   position: relative;
   z-index: 2;
   flex: 1;
-  width: min(100%, 1120px);
+  width: 100%;
   margin: 0 auto;
-  padding: 12px 32px 44px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(360px, 440px);
-  gap: 56px;
+  padding: 0 clamp(24px, 3.8vw, 56px) clamp(24px, 4vh, 42px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.auth-stage--login-left {
+  display: flex;
   align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 100vh;
+  padding: clamp(24px, 4vh, 48px) clamp(24px, 4.8vw, 72px);
+}
+
+.auth-stage--login-left .auth-panel {
+  width: 100%;
+  max-width: 396px;
+  justify-content: flex-start;
+}
+
+.auth-stage--login-left .auth-form-wrap {
+  padding: 36px 34px 28px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 252, 247, 0.85);
+  background: rgba(255, 252, 247, 0.88);
+  box-shadow: 0 24px 60px rgba(78, 56, 38, 0.14), 0 4px 16px rgba(78, 56, 38, 0.06);
+  backdrop-filter: blur(16px);
+}
+
+.auth-stage--login-left .auth-form-wrap::before {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .auth-stage--login-left {
+    justify-content: center;
+    padding: 24px 16px;
+  }
 }
 
 .auth-stage--register {
+  display: grid;
+  width: min(100%, 1120px);
+  padding: 12px 32px 44px;
   grid-template-columns: minmax(0, 0.92fr) minmax(400px, 500px);
+  align-items: center;
 }
 
-/* Left editorial hero */
+/* Compact bottom-left editorial title so artwork stays visible */
 .auth-hero {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding-right: 12px;
+  gap: 10px;
+  max-width: 380px;
+  padding-bottom: 6px;
 }
 
 .auth-eyebrow {
@@ -204,11 +464,12 @@
 
 .auth-hero-title {
   margin: 0;
-  font-size: clamp(32px, 4vw, 48px);
-  line-height: 1.18;
+  font-size: clamp(26px, 2.8vw, 38px);
+  line-height: 1.2;
   font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--auth-ink);
+  text-shadow: 0 2px 18px rgba(255, 252, 245, 0.92);
 }
 
 .auth-hero-title em {
@@ -221,10 +482,12 @@
 
 .auth-hero-desc {
   margin: 0;
-  max-width: 480px;
-  font-size: 15px;
-  line-height: 1.78;
-  color: var(--auth-ink-muted);
+  max-width: 360px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  font-weight: 500;
+  color: #54463a;
+  text-shadow: 0 1px 12px rgba(255, 252, 245, 0.9);
 }
 
 .auth-feature-list {
@@ -270,22 +533,25 @@
   font-size: 13px;
 }
 
-/* Right form card */
+/* Right form card: sleek & compact frosted glass pinned near the right edge */
 .auth-panel {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
+  align-self: center;
+  width: 100%;
+  max-width: 368px;
 }
 
 .auth-form-wrap {
   position: relative;
   overflow: hidden;
   width: 100%;
-  padding: 36px 36px 30px;
-  border-radius: 22px;
-  border: 1px solid var(--auth-border);
-  background: var(--auth-surface);
-  box-shadow: var(--auth-shadow);
-  backdrop-filter: blur(18px);
+  padding: 28px 28px 22px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 252, 247, 0.72);
+  background: rgba(255, 252, 247, 0.78);
+  box-shadow: 0 20px 48px rgba(78, 56, 38, 0.14), 0 4px 14px rgba(78, 56, 38, 0.06);
+  backdrop-filter: blur(16px);
 }
 
 .auth-form-wrap::before {

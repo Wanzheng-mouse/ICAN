@@ -3,15 +3,12 @@ import { App, Button, Checkbox, Form, Input, Typography } from 'antd';
 import {
   ArrowRightOutlined,
   AppstoreFilled,
-  ExperimentOutlined,
-  LineChartOutlined,
   LockOutlined,
-  ThunderboltOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '@/stores/useAppStore';
-import { DEMO_ACCOUNT_HINT, login as loginUser } from '@/api/modules';
+import { login as loginUser } from '@/api/modules';
 import { getApiErrorMessage } from '@/api/errorMessage';
 import './Login.css';
 
@@ -48,52 +45,37 @@ export default function LoginPage() {
   return (
     <main className="auth-page">
       <div className="auth-ambient" aria-hidden="true">
-        <div className="ambient-ring ambient-ring-one" />
-        <div className="ambient-ring ambient-ring-two" />
-        <div className="ambient-orb ambient-orb-one" />
-        <div className="ambient-orb ambient-orb-two" />
-      </div>
-
-      <header className="auth-topbar">
-        <div className="auth-brand">
-          <span className="auth-brand-icon"><AppstoreFilled /></span>
-          <div>
-            <span>一言造厂</span>
-            <span className="auth-brand-sub">AI 无人仓生成与进化平台</span>
+        <div className="auth-art-frame">
+          <img
+            src="/login-backdrop.jpg?v=2"
+            alt=""
+            className="auth-art-base"
+            draggable={false}
+          />
+          {/* Rotating galaxy core + dual orbital energy rings anchored directly to the planet */}
+          <div className="auth-planet-fx" aria-hidden="true">
+            <div className="planet-galaxy-spin" />
+            <div className="planet-core-pulse" />
+            <div className="planet-ring planet-ring-outer" />
+            <div className="planet-ring planet-ring-inner" />
+            <div className="planet-satellite" />
+          </div>
+          {/* Alien bioluminescent aura, floating hologram orb & rising energy motes */}
+          <div className="auth-alien-fx" aria-hidden="true">
+            <div className="alien-aura" />
+            <div className="alien-holo-ring" />
+            <div className="alien-holo-orb" />
+            <span className="alien-mote mote-1" />
+            <span className="alien-mote mote-2" />
+            <span className="alien-mote mote-3" />
+            <span className="alien-mote mote-4" />
           </div>
         </div>
-        <div className="auth-environment"><span /> SIMULATION ONLINE</div>
-      </header>
+        <div className="auth-backdrop-veil" />
+        <div className="auth-light-sweep" />
+      </div>
 
-      <div className="auth-stage">
-        <section className="auth-hero" aria-label="平台介绍">
-          <span className="auth-eyebrow">ICAN · SMART WAREHOUSE</span>
-          <h1 className="auth-hero-title">
-            一句话构想，<br />
-            生成<em>可运行</em>的无人仓
-          </h1>
-          <p className="auth-hero-desc">
-            从自然语言需求解析、三维数字孪生布局，到多智能体调度仿真与策略进化，一站式完成仓储决策闭环。
-          </p>
-          <div className="auth-feature-list">
-            <div className="auth-feature-card">
-              <div className="auth-feature-dot"><ThunderboltOutlined /></div>
-              <strong>智能方案生成</strong>
-              <span>解析业务目标，自动推荐均衡与峰值方案</span>
-            </div>
-            <div className="auth-feature-card">
-              <div className="auth-feature-dot"><ExperimentOutlined /></div>
-              <strong>实时孪生仿真</strong>
-              <span>AGV、机械臂与工位协同状态可视化追踪</span>
-            </div>
-            <div className="auth-feature-card">
-              <div className="auth-feature-dot"><LineChartOutlined /></div>
-              <strong>闭环策略进化</strong>
-              <span>定位瓶颈指标，多目标寻优并沉淀报告</span>
-            </div>
-          </div>
-        </section>
-
+      <div className="auth-stage auth-stage--login-left">
         <section className="auth-panel">
           <div className="auth-form-wrap">
             <div className="auth-login-mark"><AppstoreFilled /></div>
@@ -117,14 +99,6 @@ export default function LoginPage() {
               </Button>
             </Form>
 
-            {DEMO_ACCOUNT_HINT.password ? (
-              <div className="auth-demo">
-                <span>演示账号：</span>
-                <button type="button" onClick={() => form.setFieldsValue(DEMO_ACCOUNT_HINT)}>
-                  {DEMO_ACCOUNT_HINT.username} / {DEMO_ACCOUNT_HINT.password}
-                </button>
-              </div>
-            ) : null}
             <div className="auth-switch">
               还没有账号？
               <button type="button" onClick={() => navigate('/register')}>立即创建账号</button>
