@@ -1,0 +1,246 @@
+/* ============================================================
+   全局页面布局系统 — layout.css
+   PageContainer / Grid / Section / PageHeader / FilterBar
+   ============================================================ */
+
+/* ---------- PageContainer：所有 Standard 页面的唯一外层 ---------- */
+.page-container,
+.page-container-wide,
+.page-container-narrow {
+  width: 100%;
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding-left: var(--page-padding-x);
+  padding-right: var(--page-padding-x);
+  padding-bottom: var(--page-padding-bottom);
+  min-height: var(--viewport-min-height);
+  background: var(--viewport-bg);
+}
+
+/* ---------- PageHeader ---------- */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  min-height: var(--page-header-min-height);
+  padding: var(--page-header-padding-y) 0;
+}
+.page-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.page-header-title {
+  font-size: var(--font-page-title);
+  font-weight: var(--font-weight-page-title);
+  color: var(--shell-text-primary);
+  line-height: 1.3;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+.page-header-description {
+  font-size: var(--font-body);
+  color: var(--shell-text-secondary);
+  line-height: var(--lh-body);
+  margin: 0;
+}
+.page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* ---------- BreadcrumbBar ---------- */
+.breadcrumb-bar {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  font-size: var(--font-caption);
+  color: var(--shell-text-secondary);
+  gap: var(--space-2);
+}
+.breadcrumb-bar .crumb-link {
+  color: var(--shell-text-secondary);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.breadcrumb-bar .crumb-link:hover {
+  color: var(--shell-primary);
+}
+.breadcrumb-bar .crumb-current {
+  color: var(--shell-text-primary);
+  font-weight: 500;
+}
+.breadcrumb-bar .crumb-sep {
+  color: var(--shell-text-muted);
+}
+
+/* ---------- Section ---------- */
+.layout-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--section-gap);
+}
+.layout-section:first-of-type {
+  margin-top: 0;
+}
+
+/* ---------- SectionHeader ---------- */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.section-header-title {
+  font-size: var(--font-section-title);
+  font-weight: var(--font-weight-section-title);
+  color: var(--shell-text-primary);
+  margin: 0;
+}
+.section-header-subtitle {
+  font-size: var(--font-caption);
+  color: var(--shell-text-secondary);
+  margin: 2px 0 0;
+}
+.section-header-action {
+  margin-left: auto;
+}
+
+/* ---------- AppCard ---------- */
+.app-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  padding: var(--card-padding);
+}
+.app-card--large {
+  padding: var(--card-padding-lg);
+}
+.app-card--interactive {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  cursor: pointer;
+}
+.app-card--interactive:hover {
+  border-color: var(--shell-border-strong);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+.app-card--compact {
+  padding: var(--space-3);
+}
+
+/* ---------- 12 Column Grid ---------- */
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--grid-gap);
+}
+.layout-grid .col-3 { grid-column: span 3; }
+.layout-grid .col-4 { grid-column: span 4; }
+.layout-grid .col-5 { grid-column: span 5; }
+.layout-grid .col-6 { grid-column: span 6; }
+.layout-grid .col-7 { grid-column: span 7; }
+.layout-grid .col-8 { grid-column: span 8; }
+.layout-grid .col-9 { grid-column: span 9; }
+.layout-grid .col-12 { grid-column: span 12; }
+
+/* ---------- KPI Grid（Analytics） ---------- */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--grid-gap);
+  margin-top: var(--section-gap);
+}
+.kpi-card-item {
+  min-height: var(--kpi-min-height);
+}
+@media (max-width: 1600px) {
+  .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 1200px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---------- Chart Card ---------- */
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--chart-min-height);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+.chart-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: var(--chart-card-header);
+  padding: 0 var(--card-padding);
+  border-bottom: 1px solid var(--card-border);
+  flex-shrink: 0;
+}
+.chart-card-title {
+  font-size: var(--font-card-title);
+  font-weight: var(--font-weight-card-title);
+  color: var(--shell-text-primary);
+  margin: 0;
+}
+.chart-card-body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--card-padding);
+}
+
+/* ---------- FilterBar ---------- */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--filterbar-height);
+  flex-wrap: wrap;
+}
+.filter-bar .ant-input,
+.filter-bar .ant-select,
+.filter-bar .ant-picker,
+.filter-bar .ant-input-affix-wrapper {
+  height: var(--input-height);
+}
+.filter-bar .ant-btn {
+  height: var(--btn-height);
+}
+
+/* ---------- 等高辅助 ---------- */
+.equal-height {
+  display: flex;
+  align-items: stretch;
+}
+.equal-height > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Workspace 布局 ---------- */
+.workspace-layout {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--page-padding-x) var(--space-6);
+  min-height: var(--viewport-min-height);
+}
+.workspace-layout .workspace-sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+}
+.workspace-layout .workspace-content {
+  flex: 1;
+  min-width: 0;
+}
