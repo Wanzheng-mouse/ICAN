@@ -1,0 +1,129 @@
+{
+  "tote_amr": {
+    "glb": "/models/tote_amr.glb",
+    "preview": "/models/previews/tote_amr.png",
+    "bytes": 392344,
+    "triangles": 10604,
+    "bounds_blender_m": [
+      0.57,
+      0.422,
+      0.178
+    ],
+    "rig_nodes": [
+      "ToteAMR_Root"
+    ]
+  },
+  "pallet_amr": {
+    "glb": "/models/pallet_amr.glb",
+    "preview": "/models/previews/pallet_amr.png",
+    "bytes": 215584,
+    "triangles": 5844,
+    "bounds_blender_m": [
+      0.933,
+      0.488,
+      0.585
+    ],
+    "rig_nodes": [
+      "PalletAMR_Root"
+    ]
+  },
+  "heavy_agv": {
+    "glb": "/models/heavy_agv.glb",
+    "preview": "/models/previews/heavy_agv.png",
+    "bytes": 286732,
+    "triangles": 8488,
+    "bounds_blender_m": [
+      0.84,
+      0.6,
+      0.203
+    ],
+    "rig_nodes": [
+      "HeavyAGV_Root"
+    ]
+  },
+  "robot_arm": {
+    "glb": "/models/robot_arm.glb",
+    "preview": "/models/previews/robot_arm.png",
+    "bytes": 430372,
+    "triangles": 13744,
+    "bounds_blender_m": [
+      0.86,
+      0.63,
+      0.81
+    ],
+    "rig_nodes": [
+      "RobotArm_Root",
+      "arm-J1",
+      "arm-J2",
+      "arm-J3",
+      "arm-J4",
+      "arm-J6"
+    ]
+  },
+  "robot_arm_cobot": {
+    "glb": "/models/robot_arm_cobot.glb",
+    "preview": "/models/previews/robot_arm_cobot.png",
+    "bytes": 203728,
+    "triangles": 6140,
+    "bounds_blender_m": [
+      0.583,
+      0.49,
+      0.832
+    ],
+    "rig_nodes": [
+      "CobotArm_Root",
+      "arm-J1",
+      "arm-J2",
+      "arm-J3",
+      "arm-J4",
+      "arm-J6"
+    ]
+  },
+  "robot_arm_palletizer": {
+    "glb": "/models/robot_arm_palletizer.glb",
+    "preview": "/models/previews/robot_arm_palletizer.png",
+    "bytes": 271392,
+    "triangles": 7708,
+    "bounds_blender_m": [
+      1.005,
+      0.74,
+      0.951
+    ],
+    "rig_nodes": [
+      "PalletizerArm_Root",
+      "arm-J1",
+      "arm-J2",
+      "arm-J3",
+      "arm-J4",
+      "arm-J6"
+    ]
+  },
+  "charger": {
+    "glb": "/models/charger.glb",
+    "preview": "/models/previews/charger.png",
+    "bytes": 71968,
+    "triangles": 1508,
+    "bounds_blender_m": [
+      0.5,
+      0.42,
+      0.748
+    ],
+    "rig_nodes": [
+      "Charger_Root"
+    ]
+  },
+  "station": {
+    "glb": "/models/station.glb",
+    "preview": "/models/previews/station.png",
+    "bytes": 80616,
+    "triangles": 1588,
+    "bounds_blender_m": [
+      0.74,
+      0.48,
+      0.91
+    ],
+    "rig_nodes": [
+      "Station_Root"
+    ]
+  }
+}
