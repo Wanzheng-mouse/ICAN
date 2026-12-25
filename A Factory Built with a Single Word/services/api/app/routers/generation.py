@@ -28,7 +28,7 @@ from app.schemas import (
     ScenarioData,
     ScenarioRead,
 )
-from app.shared import PREFIX, _requirement_profile, _smart_candidate_scene, logger
+from app.shared import PREFIX, _requirement_profile, logger
 
 router = APIRouter()
 
@@ -46,9 +46,7 @@ def _apply_confirmation_to_profile(
     import re
 
     profile = deepcopy(profile)
-    answer_texts = [
-        str(v) for v in questions_answers.values() if v and str(v).strip()
-    ]
+    answer_texts = [str(v) for v in questions_answers.values() if v and str(v).strip()]
     # 数值字段关键词 → profile key
     numeric_map = [
         (["日均", "daily", "订单量"], "daily_orders"),
@@ -81,7 +79,11 @@ def _apply_confirmation_to_profile(
             if numbers:
                 value = float(numbers[0])
                 for keywords, key in numeric_map:
-                    if any(kw in low for kw in keywords) and key in profile and profile.get(key) is None:
+                    if (
+                        any(kw in low for kw in keywords)
+                        and key in profile
+                        and profile.get(key) is None
+                    ):
                         profile[key] = value
                         break
     return profile
@@ -96,10 +98,11 @@ def _requirement_conflicts(profile: dict[str, Any]) -> list[str]:
     daily = int(profile.get("daily_orders") or 0)
     peak = int(profile.get("peak_orders_per_hour") or 0)
     work_hours = float(profile.get("work_hours_per_day") or 10.0)
-    agv = int(profile.get("agv_count") or profile.get("tote_agv_count") or 0) + int(profile.get("pallet_agv_count") or 0)
+    agv = int(profile.get("agv_count") or profile.get("tote_agv_count") or 0) + int(
+        profile.get("pallet_agv_count") or 0
+    )
     arms = int(profile.get("robotic_arm_count") or 0)
     area = int(profile.get("warehouse_area_m2") or 0)
-    skus = int(profile.get("sku_count") or 0)
 
     # 设备能力 vs 目标吞吐（经验系数：单 AGV ~30 单/小时、单机械臂 ~60 单/小时）
     if daily > 0 and work_hours > 0:
@@ -146,7 +149,9 @@ def _build_analysis(requirement: str, sources: list[dict[str, Any]]) -> dict[str
 
             _t0 = _time.perf_counter()
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-                future = executor.submit(analyze_with_agnes, requirement, enriched_sources, settings)
+                future = executor.submit(
+                    analyze_with_agnes, requirement, enriched_sources, settings
+                )
                 result = future.result(timeout=settings.agnes_request_timeout_seconds)
             llm_latency_ms = int((_time.perf_counter() - _t0) * 1000)
         except concurrent.futures.TimeoutError:
@@ -155,8 +160,15 @@ def _build_analysis(requirement: str, sources: list[dict[str, Any]]) -> dict[str
             raw_err = str(exc)
             logger.warning("Agnes LLM call failed, falling back to rules: %s", raw_err[:400])
             low_err = raw_err.lower()
-            if "401" in raw_err or "invalid token" in low_err or "unauthorized" in low_err or "api key" in low_err:
+            if (
+                "401" in raw_err
+                or "invalid token" in low_err
+                or "unauthorized" in low_err
+                or "api key" in low_err
+            ):
                 llm_error = "Agnes 模型鉴权失败（API Key 无效或已过期），已自动降级为规则解析"
+            elif "429" in raw_err or "rate_limit" in low_err or "quota" in low_err:
+                llm_error = "Agnes 今日额度已用完或触发限流，已自动降级为规则解析（本次未应用平面图视觉参数）"
             elif "timeout" in low_err or "timed out" in low_err:
                 llm_error = "Agnes 模型响应超时，已自动降级为规则解析"
             else:
@@ -180,7 +192,7 @@ def _build_analysis(requirement: str, sources: list[dict[str, Any]]) -> dict[str
     # 可审计信息（P1-30）：模型、耗时、来源、Prompt 版本（无独立列，存 analysis dict）
     audit = {
         "model": settings.llm_model if used_llm else "rule-based",
-        "analysis_version": int((result.get("analysis_version") or 1)),
+        "analysis_version": int(result.get("analysis_version") or 1),
         "prompt_version": "v3-physical-business" if used_llm else None,
         "llm_latency_ms": llm_latency_ms,
         "source_file_count": len(sources),
@@ -189,14 +201,18 @@ def _build_analysis(requirement: str, sources: list[dict[str, Any]]) -> dict[str
     }
     return {
         "profile": profile,
-        "summary": "已基于业务约束完成语义分析" if used_llm else "已完成规则兜底分析；配置 Agnes API 后可获得更深入的语义推理",
+        "summary": "已基于业务约束完成语义分析"
+        if used_llm
+        else "已完成规则兜底分析；配置 Agnes API 后可获得更深入的语义推理",
         "analysis_method": "agnes_structured_output" if used_llm else "deterministic_fallback",
         "assumptions": result.get("assumptions") or [],
         "questions": result.get("questions") or [],
         "risks": risks,
         "audit": audit,
         "confidence": 82 if used_llm else 58,
-        "source_summary": [f"{source.get('kind', 'other')}: {source.get('name', '')}" for source in sources],
+        "source_summary": [
+            f"{source.get('kind', 'other')}: {source.get('name', '')}" for source in sources
+        ],
         "operational_design": {},
         "candidate_guidance": [],
         **result,
@@ -204,18 +220,34 @@ def _build_analysis(requirement: str, sources: list[dict[str, Any]]) -> dict[str
 
 
 _TEXT_EXTS = {".txt", ".csv", ".json", ".yaml", ".yml", ".md"}
+_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+_IMAGE_MIME = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
 _TEXT_MAX_CHARS = 3000
+_IMAGE_MAX_BYTES = 4 * 1024 * 1024
 
 
 def _enrich_sources_with_content(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """把 sources 中的文件内容（文本类）读取摘要，供 LLM 真正解析而非只看文件名。"""
+    """把 sources 中的文本摘要与平面图图片（base64 data URL）提取出来，供 LLM 多模态解析。"""
+    import base64
     from pathlib import Path
 
     enriched: list[dict[str, Any]] = []
     for source in sources:
         item = dict(source)
-        # 1) 直接携带的内容（前端 base64/文本）
+        # 1) 直接携带的内容（前端文本或 data:image/... base64）
         content = item.get("content")
+        if isinstance(content, str) and content.startswith("data:image/"):
+            item["image_data_url"] = content
+            item["parse_status"] = "vision_ready"
+            item.pop("content", None)
+            enriched.append(item)
+            continue
+
         # 2) 项目文件：file_id + project_id → uploads/{project_id}/{stored_name}
         if not content and item.get("file_id") and item.get("project_id"):
             try:
@@ -229,19 +261,27 @@ def _enrich_sources_with_content(sources: list[dict[str, Any]]) -> list[dict[str
                         item["sha256"] = file_row.sha256
                         item["parse_status"] = file_row.parse_status or "unsupported"
                         ext = Path(file_row.stored_name).suffix.lower()
-                        if ext in _TEXT_EXTS:
-                            path = Path(settings.upload_dir).resolve() / file_row.project_id / file_row.stored_name
-                            if path.exists():
-                                raw = path.read_bytes()[: _TEXT_MAX_CHARS * 4]
-                                content = raw.decode("utf-8", errors="ignore")[:_TEXT_MAX_CHARS]
+                        path = (
+                            Path(settings.upload_dir).resolve()
+                            / file_row.project_id
+                            / file_row.stored_name
+                        )
+                        if ext in _TEXT_EXTS and path.exists():
+                            raw = path.read_bytes()[: _TEXT_MAX_CHARS * 4]
+                            content = raw.decode("utf-8", errors="ignore")[:_TEXT_MAX_CHARS]
+                        elif ext in _IMAGE_EXTS and path.exists():
+                            img_bytes = path.read_bytes()
+                            if 0 < len(img_bytes) <= _IMAGE_MAX_BYTES:
+                                mime = _IMAGE_MIME.get(ext, "image/png")
+                                b64 = base64.b64encode(img_bytes).decode("ascii")
+                                item["image_data_url"] = f"data:{mime};base64,{b64}"
+                                item["parse_status"] = "vision_ready"
             except Exception:  # noqa: BLE001  # 附件读取失败不阻塞分析
                 content = None
         if content:
             item["content_preview"] = content
             # 截断标记：让 AI/用户知道仅分析了文件开头部分
-            file_size = (source.get("size") or 0) or (
-                len(content) * 4 if content else 0
-            )
+            file_size = (source.get("size") or 0) or (len(content) * 4 if content else 0)
             if file_size > _TEXT_MAX_CHARS * 4 or len(content) >= _TEXT_MAX_CHARS:
                 item["content_truncated"] = True
         enriched.append(item)
@@ -319,7 +359,7 @@ def analyze_requirement(
         }
         db.commit()
         raise HTTPException(status_code=504, detail=job.analysis["error"]) from None
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("Agnes analysis failed for job %s", job.id)
         job.status = "failed"
         job.analysis = {
@@ -374,15 +414,30 @@ def get_generation_job(
     }
 
 
-def _candidate_metrics(profile: dict[str, Any], strategy: str, deployment: dict[str, Any]) -> dict[str, float]:
+def _candidate_metrics(
+    profile: dict[str, Any], strategy: str, deployment: dict[str, Any]
+) -> dict[str, float]:
     daily_orders = max(1, int(profile.get("daily_orders") or 3000))
     peak_orders = max(1, int(profile.get("peak_orders_per_hour") or daily_orders / 10))
-    tote = max(0, int(profile.get("tote_agv_count") or 0) + int(deployment.get("tote_agv_delta") or 0))
-    pallet = max(0, int(profile.get("pallet_agv_count") or 0) + int(deployment.get("pallet_agv_delta") or 0))
+    tote = max(
+        0, int(profile.get("tote_agv_count") or 0) + int(deployment.get("tote_agv_delta") or 0)
+    )
+    pallet = max(
+        0, int(profile.get("pallet_agv_count") or 0) + int(deployment.get("pallet_agv_delta") or 0)
+    )
     generic = max(0, int(profile.get("agv_count") or 0)) if tote + pallet == 0 else 0
-    arms = max(0, int(profile.get("robotic_arm_count") or 0) + int(deployment.get("robotic_arm_delta") or 0))
-    stations = max(1, int(profile.get("pick_station_count") or 2) + int(deployment.get("pick_station_delta") or 0))
-    chargers = max(1, int(profile.get("charger_count") or 2) + int(deployment.get("charger_delta") or 0))
+    arms = max(
+        0,
+        int(profile.get("robotic_arm_count") or 0) + int(deployment.get("robotic_arm_delta") or 0),
+    )
+    stations = max(
+        1,
+        int(profile.get("pick_station_count") or 2)
+        + int(deployment.get("pick_station_delta") or 0),
+    )
+    chargers = max(
+        1, int(profile.get("charger_count") or 2) + int(deployment.get("charger_delta") or 0)
+    )
     factors = {
         "balanced": (1.0, 1.0, 1.0),
         "throughput": (1.16, 0.78, 1.18),
@@ -391,7 +446,9 @@ def _candidate_metrics(profile: dict[str, Any], strategy: str, deployment: dict[
     capacity_factor, wait_factor, energy_factor = factors[strategy]
     robot_capacity = (tote * 58 + pallet * 34 + generic * 48) * capacity_factor
     station_capacity = (stations * 190 + arms * 105) * capacity_factor
-    hourly_capacity = max(1.0, min(robot_capacity or station_capacity, station_capacity or robot_capacity))
+    hourly_capacity = max(
+        1.0, min(robot_capacity or station_capacity, station_capacity or robot_capacity)
+    )
     completion = min(99.5, 76 + 23 * min(1.0, hourly_capacity / peak_orders))
     wait_seconds = max(8.0, (peak_orders / hourly_capacity) * 18 * wait_factor)
     energy = min(100.0, (42 + (tote + pallet + generic) * 2.2 + chargers * 1.4) * energy_factor)
@@ -414,8 +471,14 @@ def _candidate_suitability(
         "tote_agv_count",
         "pallet_agv_count",
     )
-    completeness = sum(profile.get(key) not in (None, "", 0) for key in key_fields) / len(key_fields)
-    target_completion = float((profile.get("targets") or {}).get("order_completion_rate") or (profile.get("targets") or {}).get("completion_rate") or 98)
+    completeness = sum(profile.get(key) not in (None, "", 0) for key in key_fields) / len(
+        key_fields
+    )
+    target_completion = float(
+        (profile.get("targets") or {}).get("order_completion_rate")
+        or (profile.get("targets") or {}).get("completion_rate")
+        or 98
+    )
     target_wait = float((profile.get("targets") or {}).get("average_wait_seconds") or 30)
     score = 58 + completeness * 22
     score += max(-12, min(10, (metrics["throughput"] - target_completion) * 1.5))
@@ -447,7 +510,9 @@ def generate_candidates(
     if job.status not in {"analyzed", "ready"}:
         raise HTTPException(status_code=409, detail="需求分析尚未完成")
 
-    profile = deepcopy((payload and payload.get("profile")) or (job.analysis or {}).get("profile") or {})
+    profile = deepcopy(
+        (payload and payload.get("profile")) or (job.analysis or {}).get("profile") or {}
+    )
     # Retain original single-word prompt so deterministic overrides (speed/ratio/counts) match user intent.
     if job.requirement and not profile.get("raw_text"):
         profile["raw_text"] = job.requirement
@@ -471,18 +536,35 @@ def generate_candidates(
     candidates: list[dict[str, Any]] = []
     for index, (strategy, default_title, default_description) in enumerate(modes):
         llm_guidance = guidance.get(strategy) or {}
-        deployment = llm_guidance.get("deployment") if isinstance(llm_guidance.get("deployment"), dict) else {}
+        deployment = (
+            llm_guidance.get("deployment")
+            if isinstance(llm_guidance.get("deployment"), dict)
+            else {}
+        )
+        from app.services.floorplan_builder import (
+            build_candidate_from_blueprint,
+            is_usable_blueprint,
+        )
         from app.services.golden_templates import build_candidate_from_golden_template
 
-        built_tpl = build_candidate_from_golden_template(profile, strategy, deployment)
+        blueprint = (job.analysis or {}).get("layout_blueprint")
+        if is_usable_blueprint(blueprint):
+            built_tpl = build_candidate_from_blueprint(blueprint, profile, strategy, deployment)
+        else:
+            built_tpl = build_candidate_from_golden_template(profile, strategy, deployment)
         data = built_tpl["data"]
         ScenarioData.model_validate(data)
         metrics = _candidate_metrics(profile, strategy, deployment)
         template = templates[min(index, len(templates) - 1)] if templates else None
         reasons = [str(item) for item in (llm_guidance.get("reasons") or [])]
         if not reasons:
+            source_label = (
+                "平面图实际坐标还原"
+                if built_tpl["template_id"] == "floorplan_blueprint_v1"
+                else f"命中样板「{built_tpl['name']}」"
+            )
             reasons = [
-                f"命中样板「{built_tpl['name']}」：货架 {built_tpl['params']['rack_rows']}×{built_tpl['params']['rack_cols']}、机械臂 {built_tpl['params']['inbound_arms']}+{built_tpl['params']['outbound_arms']}、AGV {built_tpl['params']['agv_count']} 台、速度 {built_tpl['params']['agv_speed_factor']}x、入库占比 {int(built_tpl['params']['inbound_ratio'] * 100)}%",
+                f"{source_label}：货架 {built_tpl['summary'].get('racks', built_tpl['params']['rack_rows'] * built_tpl['params']['rack_cols'])} 组、机械臂 {built_tpl['params']['inbound_arms']}+{built_tpl['params']['outbound_arms']}、AGV {built_tpl['params']['agv_count']} 台、速度 {built_tpl['params']['agv_speed_factor']}x、入库占比 {int(built_tpl['params']['inbound_ratio'] * 100)}%",
                 f"依据日均 {int(profile.get('daily_orders') or 3000)} 单与峰值 {int(profile.get('peak_orders_per_hour') or (profile.get('daily_orders') or 3000) / 10)} 单/小时核算设备能力",
             ]
         candidate = {
@@ -534,7 +616,11 @@ def apply_generation_candidate(
             return scenario_to_read(existing, db)
 
     candidate = next(
-        (item for item in (job.candidates or []) if isinstance(item, dict) and item.get("id") == candidate_id),
+        (
+            item
+            for item in (job.candidates or [])
+            if isinstance(item, dict) and item.get("id") == candidate_id
+        ),
         None,
     )
     if candidate is None:

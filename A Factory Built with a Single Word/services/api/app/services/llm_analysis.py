@@ -21,6 +21,8 @@ SYSTEM_PROMPT = """你是资深无人仓自动化方案架构师。请严谨分�
 4. zones、flows 和 objectives 只列出用户明确提出的内容；不得虚构设备数量、面积、吞吐或 KPI。
 5. candidate_guidance 必须恰好包含三项，strategy 按顺序且唯一为 balanced、throughput、energy_saver；每项要基于已提取的业务事实给出不同理由和注意项。每项 deployment 必须给出可执行的设备增减建议和货架拓扑：所有 delta 只能在 -2 到 4，storage_rows 为 1 到 4，layout_focus 描述该方案如何布置路线、工位和充电区。不能只重复三种策略的套话。
 6. operational_design 必须给出可实施的单向路网、路段/节点预约避碰、低电量阈值充电和入库到出库作业链建议。
+7. 平面图视觉解析规则：若用户上传了仓库平面图图片，必须仔细观察图中可见的货架排数与总货架数、收货/发货月台、机械臂/拣选工位、充电桩区、主通道与 AGV 路线、标注尺寸/面积及温区/行业特征，将其写入 profile.zones、profile.physical.rack_count、profile.physical.length_m、profile.physical.width_m、profile.agv_count、profile.robotic_arm_count、profile.charger_count 及 candidate_guidance[].deployment（含 storage_rows 与 layout_focus），并在 assumptions 中注明哪些布局参数来自平面图视觉识别。
+8. 平面图坐标输出规则（layout_blueprint）：当用户上传了仓库平面图图片时，必须在顶层 layout_blueprint 字段中输出归一化坐标（左上角为 (0,0)，右下角为 (1,1)），尽量如实标注图中每一组货架 racks（x,y,w,h,label）、收货月台 inbound_docks、发货月台 outbound_docks、入库机械臂 inbound_arms、出库机械臂 outbound_arms、充电桩 chargers 和 AGV 位置 agvs。未上传平面图图片时将 layout_blueprint 设为 null。
 
 在给出最终 JSON 前自行核对：每个明确数字均已进入 profile；三种策略没有重复；所有字段完整。"""
 
@@ -77,8 +79,18 @@ ANALYSIS_SCHEMA: dict[str, Any] = {
                         "aisle_width_m": {"type": ["number", "null"]},
                         "max_load_kg": {"type": ["integer", "null"]},
                         "agv_turn_radius_m": {"type": ["number", "null"]},
-                        "tote_size_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-                        "pallet_size_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                        "tote_size_mm": {
+                            "type": "array",
+                            "items": {"type": "number"},
+                            "minItems": 3,
+                            "maxItems": 3,
+                        },
+                        "pallet_size_mm": {
+                            "type": "array",
+                            "items": {"type": "number"},
+                            "minItems": 3,
+                            "maxItems": 3,
+                        },
                     },
                 },
                 "business": {
@@ -117,6 +129,121 @@ ANALYSIS_SCHEMA: dict[str, Any] = {
         "assumptions": {"type": "array", "items": {"type": "string"}},
         "questions": {"type": "array", "items": {"type": "string"}},
         "risks": {"type": "array", "items": {"type": "string"}},
+        "layout_blueprint": {
+            "type": ["object", "null"],
+            "additionalProperties": False,
+            "properties": {
+                "width_m": {"type": ["number", "null"]},
+                "height_m": {"type": ["number", "null"]},
+                "racks": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "x": {"type": "number"},
+                            "y": {"type": "number"},
+                            "w": {"type": "number"},
+                            "h": {"type": "number"},
+                            "label": {"type": "string"},
+                        },
+                        "required": ["x", "y", "w", "h", "label"],
+                    },
+                },
+                "inbound_docks": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "x": {"type": "number"},
+                            "y": {"type": "number"},
+                            "w": {"type": "number"},
+                            "h": {"type": "number"},
+                            "label": {"type": "string"},
+                        },
+                        "required": ["x", "y", "w", "h", "label"],
+                    },
+                },
+                "outbound_docks": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "x": {"type": "number"},
+                            "y": {"type": "number"},
+                            "w": {"type": "number"},
+                            "h": {"type": "number"},
+                            "label": {"type": "string"},
+                        },
+                        "required": ["x", "y", "w", "h", "label"],
+                    },
+                },
+                "inbound_arms": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "x": {"type": "number"},
+                            "y": {"type": "number"},
+                            "label": {"type": "string"},
+                        },
+                        "required": ["x", "y", "label"],
+                    },
+                },
+                "outbound_arms": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "x": {"type": "number"},
+                            "y": {"type": "number"},
+                            "label": {"type": "string"},
+                        },
+                        "required": ["x", "y", "label"],
+                    },
+                },
+                "chargers": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "x": {"type": "number"},
+                            "y": {"type": "number"},
+                            "label": {"type": "string"},
+                        },
+                        "required": ["x", "y", "label"],
+                    },
+                },
+                "agvs": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "x": {"type": "number"},
+                            "y": {"type": "number"},
+                        },
+                        "required": ["x", "y"],
+                    },
+                },
+            },
+            "required": [
+                "width_m",
+                "height_m",
+                "racks",
+                "inbound_docks",
+                "outbound_docks",
+                "inbound_arms",
+                "outbound_arms",
+                "chargers",
+                "agvs",
+            ],
+        },
         "operational_design": {
             "type": "object",
             "additionalProperties": False,
@@ -220,6 +347,7 @@ ANALYSIS_SCHEMA: dict[str, Any] = {
         "assumptions",
         "questions",
         "risks",
+        "layout_blueprint",
         "operational_design",
         "candidate_guidance",
     ],
@@ -267,10 +395,14 @@ def _calibrated_confidence(profile: dict[str, Any], sources: list[dict[str, Any]
 
 
 def _source_line(item: dict[str, Any]) -> str:
-    """文件行：包含名称与文本内容预览（内容来自 _enrich_sources_with_content）。"""
+    """文件行：包含名称、文本内容预览或平面图视觉识别标记。"""
     preview = item.get("content_preview")
     if preview:
-        return f"- {item.get('kind', 'file')}: {item.get('name', 'unnamed')}\n  内容摘要:\n{preview}"
+        return (
+            f"- {item.get('kind', 'file')}: {item.get('name', 'unnamed')}\n  内容摘要:\n{preview}"
+        )
+    if item.get("image_data_url"):
+        return f"- {item.get('kind', 'file')}: {item.get('name', 'unnamed')}（已附带平面图图像，请进行视觉识别并提取布局与设备参数）"
     return f"- {item.get('kind', 'file')}: {item.get('name', 'unnamed')}"
 
 
@@ -283,12 +415,26 @@ def analyze_with_agnes(
             status_code=503,
             detail="LLM_ANALYSIS_NOT_CONFIGURED: set ICAN_AGNES_API_KEY in services/api/.env and restart the backend.",
         )
-    files = (
-        "\n".join(
-            _source_line(item) for item in sources
-        )
-        or "- no uploaded files"
-    )
+    files = "\n".join(_source_line(item) for item in sources) or "- no uploaded files"
+    user_text = f"用户需求：\n{requirement}\n\n上传文件：\n{files}"
+    image_items = [
+        item
+        for item in sources
+        if isinstance(item.get("image_data_url"), str)
+        and item["image_data_url"].startswith("data:image/")
+    ]
+    user_content: Any
+    if image_items:
+        user_content = [{"type": "text", "text": user_text}]
+        for item in image_items[:2]:
+            user_content.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": item["image_data_url"]},
+                }
+            )
+    else:
+        user_content = user_text
     body = {
         "model": settings.llm_model,
         "temperature": 0.1,
@@ -297,7 +443,7 @@ def analyze_with_agnes(
             {"role": "system", "content": SYSTEM_PROMPT},
             {
                 "role": "user",
-                "content": f"用户需求：\n{requirement}\n\n上传文件（元信息）：\n{files}",
+                "content": user_content,
             },
         ],
         "response_format": {

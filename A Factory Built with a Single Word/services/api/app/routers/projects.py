@@ -348,8 +348,19 @@ async def upload_project_file(
     }
     # 扩展名白名单（与后端实际解析能力对齐，P0-2）：声明可解析的类型才允许上传
     supported_exts = {
-        ".jpg", ".jpeg", ".png", ".pdf", ".csv", ".json",
-        ".yaml", ".yml", ".txt", ".xlsx", ".xls", ".dwg", ".dxf",
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".pdf",
+        ".csv",
+        ".json",
+        ".yaml",
+        ".yml",
+        ".txt",
+        ".xlsx",
+        ".xls",
+        ".dwg",
+        ".dxf",
     }
     if ext not in supported_exts:
         raise HTTPException(
@@ -401,7 +412,9 @@ async def upload_project_file(
         size=total,
         kind=kind,
         sha256=file_sha256.hexdigest(),
-        parse_status="parsed" if ext in {".csv", ".json", ".yaml", ".yml", ".txt"} else "unsupported",
+        parse_status="parsed"
+        if ext in {".csv", ".json", ".yaml", ".yml", ".txt"}
+        else "unsupported",
     )
     db.add(item)
     db.commit()
@@ -493,12 +506,16 @@ def add_project_member(
     member = db.query(User).filter((User.login_name == identity) | (User.email == identity)).first()
     if member is None:
         raise HTTPException(status_code=404, detail="用户不存在，请先注册")
+    if member.id == user.id:
+        raise HTTPException(status_code=400, detail="不能修改自己的项目权限")
     existing = (
         db.query(ProjectMembership)
         .filter(ProjectMembership.project_id == project_id, ProjectMembership.user_id == member.id)
         .first()
     )
     if existing:
+        if existing.role == "owner":
+            raise HTTPException(status_code=400, detail="不能修改项目所有者的权限")
         existing.role = payload.role
         db.commit()
         db.refresh(existing)
@@ -538,6 +555,10 @@ def remove_project_member(
         .first()
     )
     if membership:
+        if membership.role == "owner":
+            raise HTTPException(status_code=400, detail="不能移除项目所有者")
+        if membership.user_id == user.id:
+            raise HTTPException(status_code=400, detail="不能移除自己")
         db.delete(membership)
         db.commit()
     return Response(status_code=204)

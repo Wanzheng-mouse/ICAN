@@ -60,7 +60,19 @@ GOLDEN_TEMPLATES: dict[str, dict[str, Any]] = {
             "inbound_arm_type": "palletizing",
             "outbound_arm_type": "palletizing",
         },
-        "keywords": ["制造", "托盘", "重型", "建材", "大件", "汽车", "化工", "工业", "pallet", "heavy", "manufacturing"],
+        "keywords": [
+            "制造",
+            "托盘",
+            "重型",
+            "建材",
+            "大件",
+            "汽车",
+            "化工",
+            "工业",
+            "pallet",
+            "heavy",
+            "manufacturing",
+        ],
     },
     "compact_cold_3c_v1": {
         "template_id": "compact_cold_3c_v1",
@@ -81,7 +93,19 @@ GOLDEN_TEMPLATES: dict[str, dict[str, Any]] = {
             "inbound_arm_type": "cobot",
             "outbound_arm_type": "cobot",
         },
-        "keywords": ["冷链", "3c", "3C", "医药", "电子", "生鲜", "食品", "半导体", "cold", "pharma", "electronics"],
+        "keywords": [
+            "冷链",
+            "3c",
+            "3C",
+            "医药",
+            "电子",
+            "生鲜",
+            "食品",
+            "半导体",
+            "cold",
+            "pharma",
+            "electronics",
+        ],
     },
 }
 
@@ -133,7 +157,9 @@ def extract_prompt_overrides(text: str) -> dict[str, Any]:
         elif any(w in text for w in ("节能", "低速", "慢速", "稳妥")):
             overrides["agv_speed_factor"] = 0.85
     if "inbound_ratio_pct" in overrides:
-        overrides["inbound_ratio"] = round(max(0.15, min(0.75, overrides.pop("inbound_ratio_pct") / 100.0)), 2)
+        overrides["inbound_ratio"] = round(
+            max(0.15, min(0.75, overrides.pop("inbound_ratio_pct") / 100.0)), 2
+        )
     return overrides
 
 
@@ -174,29 +200,66 @@ def select_template_and_params(
     if strategy == "throughput":
         params["agv_count"] = min(14, params["agv_count"] + 2)
         params["agv_speed_factor"] = round(min(1.4, params["agv_speed_factor"] * 1.15), 2)
-        params["order_release_interval"] = round(max(1.0, params["order_release_interval"] * 0.75), 2)
+        params["order_release_interval"] = round(
+            max(1.0, params["order_release_interval"] * 0.75), 2
+        )
         params["inbound_arms"] = 2
         params["outbound_arms"] = 2
     elif strategy == "energy_saver":
         params["agv_count"] = max(4, params["agv_count"] - 1)
         params["agv_speed_factor"] = round(max(0.75, params["agv_speed_factor"] * 0.85), 2)
-        params["order_release_interval"] = round(min(4.0, params["order_release_interval"] * 1.25), 2)
+        params["order_release_interval"] = round(
+            min(4.0, params["order_release_interval"] * 1.25), 2
+        )
 
-    # Apply explicit profile fields extracted upstream (e.g. tote_agv_count, charger_count)
+    # Apply explicit profile fields extracted upstream (incl. floorplan vision)
     if isinstance(prof.get("tote_agv_count"), (int, float)) and int(prof["tote_agv_count"]) > 0:
         params["agv_count"] = max(2, min(16, int(prof["tote_agv_count"])))
+    elif isinstance(prof.get("agv_count"), (int, float)) and int(prof["agv_count"]) > 0:
+        params["agv_count"] = max(2, min(16, int(prof["agv_count"])))
     if isinstance(prof.get("charger_count"), (int, float)) and int(prof["charger_count"]) > 0:
         params["charger_count"] = max(1, min(4, int(prof["charger_count"])))
-    if isinstance(prof.get("robotic_arm_count"), (int, float)) and int(prof["robotic_arm_count"]) >= 2:
+    if (
+        isinstance(prof.get("robotic_arm_count"), (int, float))
+        and int(prof["robotic_arm_count"]) >= 2
+    ):
         total_arms = max(2, min(4, int(prof["robotic_arm_count"])))
         params["inbound_arms"] = max(1, total_arms // 2)
         params["outbound_arms"] = max(1, total_arms - params["inbound_arms"])
+    # Map floorplan-detected rack_count into rack_rows x rack_cols
+    physical = prof.get("physical") if isinstance(prof.get("physical"), dict) else {}
+    rack_count = physical.get("rack_count")
+    if isinstance(rack_count, (int, float)) and int(rack_count) >= 3:
+        rc = max(3, min(18, int(rack_count)))
+        if rc <= 6:
+            params["rack_rows"] = 1
+            params["rack_cols"] = rc
+        elif rc <= 12:
+            params["rack_rows"] = 2
+            params["rack_cols"] = max(3, min(6, (rc + 1) // 2))
+        else:
+            params["rack_rows"] = 3
+            params["rack_cols"] = max(3, min(6, (rc + 2) // 3))
 
     # Honor explicit user prompt overrides (e.g. "12台AGV、3排货架、速度1.2倍、入库50%")
     prompt_ov = extract_prompt_overrides(raw_text)
     for k, v in prompt_ov.items():
-        if k in ("agv_count", "rack_rows", "rack_cols", "inbound_arms", "outbound_arms", "charger_count"):
-            lo, hi = {"agv_count": (2, 16), "rack_rows": (1, 3), "rack_cols": (3, 6), "inbound_arms": (1, 2), "outbound_arms": (1, 2), "charger_count": (1, 4)}[k]
+        if k in (
+            "agv_count",
+            "rack_rows",
+            "rack_cols",
+            "inbound_arms",
+            "outbound_arms",
+            "charger_count",
+        ):
+            lo, hi = {
+                "agv_count": (2, 16),
+                "rack_rows": (1, 3),
+                "rack_cols": (3, 6),
+                "inbound_arms": (1, 2),
+                "outbound_arms": (1, 2),
+                "charger_count": (1, 4),
+            }[k]
             params[k] = max(lo, min(hi, int(v)))
         elif k == "agv_speed_factor":
             params[k] = round(max(0.6, min(1.6, float(v))), 2)
@@ -204,6 +267,8 @@ def select_template_and_params(
             params[k] = round(max(0.15, min(0.75, float(v))), 2)
 
     # Optional explicit deployment overrides from LLM guidance
+    if isinstance(dep.get("storage_rows"), (int, float)) and "rack_rows" not in dep:
+        params["rack_rows"] = max(1, min(3, int(dep["storage_rows"])))
     for key, lo, hi in (
         ("agv_count", 2, 16),
         ("charger_count", 1, 4),
@@ -248,12 +313,44 @@ def build_warehouse_from_template(
     rows = max(1, min(3, int(rack_rows if rack_rows is not None else d["rack_rows"])))
     cols = max(3, min(6, int(rack_cols if rack_cols is not None else d["rack_cols"])))
     in_arms = max(1, min(2, int(inbound_arms if inbound_arms is not None else d["inbound_arms"])))
-    out_arms = max(1, min(2, int(outbound_arms if outbound_arms is not None else d["outbound_arms"])))
+    out_arms = max(
+        1, min(2, int(outbound_arms if outbound_arms is not None else d["outbound_arms"]))
+    )
     agvs = max(2, min(16, int(agv_count if agv_count is not None else d["agv_count"])))
-    chargers = max(1, min(4, int(charger_count if charger_count is not None else d["charger_count"])))
-    speed_factor = round(max(0.6, min(1.6, float(agv_speed_factor if agv_speed_factor is not None else d["agv_speed_factor"]))), 2)
-    in_ratio = round(max(0.15, min(0.75, float(inbound_ratio if inbound_ratio is not None else d["inbound_ratio"]))), 2)
-    release_interval = round(max(0.8, min(6.0, float(order_release_interval if order_release_interval is not None else d["order_release_interval"]))), 2)
+    chargers = max(
+        1, min(4, int(charger_count if charger_count is not None else d["charger_count"]))
+    )
+    speed_factor = round(
+        max(
+            0.6,
+            min(
+                1.6,
+                float(agv_speed_factor if agv_speed_factor is not None else d["agv_speed_factor"]),
+            ),
+        ),
+        2,
+    )
+    in_ratio = round(
+        max(
+            0.15,
+            min(0.75, float(inbound_ratio if inbound_ratio is not None else d["inbound_ratio"])),
+        ),
+        2,
+    )
+    release_interval = round(
+        max(
+            0.8,
+            min(
+                6.0,
+                float(
+                    order_release_interval
+                    if order_release_interval is not None
+                    else d["order_release_interval"]
+                ),
+            ),
+        ),
+        2,
+    )
     agv_mix = d["agv_mix"]
     in_arm_type = d["inbound_arm_type"]
     out_arm_type = d["outbound_arm_type"]
@@ -350,7 +447,11 @@ def build_warehouse_from_template(
             "y": conv_y,
             "width": in_conv_w,
             "height": conv_h,
-            "properties": {"direction": "east", "speed": round(10.0 * speed_factor, 1), "flow": "inbound"},
+            "properties": {
+                "direction": "east",
+                "speed": round(10.0 * speed_factor, 1),
+                "flow": "inbound",
+            },
         }
     )
 
@@ -365,7 +466,11 @@ def build_warehouse_from_template(
             "y": conv_y,
             "width": out_conv_w,
             "height": conv_h,
-            "properties": {"direction": "east", "speed": round(10.0 * speed_factor, 1), "flow": "outbound"},
+            "properties": {
+                "direction": "east",
+                "speed": round(10.0 * speed_factor, 1),
+                "flow": "outbound",
+            },
         }
     )
 
@@ -398,7 +503,9 @@ def build_warehouse_from_template(
                 "properties": {
                     "station_id": st_id,
                     "work_mode": "LOAD_AGV",
-                    "arm_type": in_arm_type if idx == 0 else ("cobot" if in_arm_type != "palletizing" else "palletizing"),
+                    "arm_type": in_arm_type
+                    if idx == 0
+                    else ("cobot" if in_arm_type != "palletizing" else "palletizing"),
                     "reach_radius": 135.0,
                     "cycle_time": round(4.0 / max(0.7, speed_factor), 2),
                 },

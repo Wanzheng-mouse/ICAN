@@ -1,5 +1,4 @@
 import {
-  AlertOutlined,
   CaretRightOutlined,
   PauseOutlined,
   ReloadOutlined,
@@ -14,8 +13,6 @@ import { EditableFieldList, InlineEditable } from '@/components/EditableFieldLis
 import {
   AGENTS_PAGE_FIELDS,
   AGV_ROW_FIELDS,
-  ALERT_ROW_FIELDS,
-  ALERTS_PAGE_FIELDS,
   DASHBOARD_PAGE_FIELDS,
   DEVICES_PAGE_FIELDS,
   ORDER_ROW_FIELDS,
@@ -25,6 +22,7 @@ import {
   TASK_ROW_FIELDS,
   type RowFieldBundle,
 } from './editableFieldConfigs';
+import { SimulationAlertsPanel } from './SimulationAlertsPanel';
 import './RuntimeSubView.css';
 
 interface CargoRow {
@@ -159,7 +157,15 @@ export function RuntimeSubView(props: RuntimeSubViewProps) {
       {props.view === 'devices' && <DevicesView agvs={props.agvs} stations={props.stations} chargers={props.chargers} onCharge={props.onRobotCharge} canControl={props.canControl} />}
       {props.view === 'orders' && <OrdersView cargos={props.cargos} tick={props.tick} onCreate={props.onCreateOrder} canControl={props.canControl} />}
       {props.view === 'agents' && <AgentsView agents={props.agents} />}
-      {props.view === 'alerts' && <AlertsView events={props.events} running={props.status === 'running' && props.canControl} onInject={props.onInject} />}
+      {props.view === 'alerts' && (
+        <SimulationAlertsPanel
+          simulationId={props.simulationId}
+          status={props.status}
+          events={props.events}
+          canControl={props.canControl}
+          onInject={props.onInject}
+        />
+      )}
       {props.view === 'dashboard' && <DashboardView tick={props.tick} events={props.events} />}
       {props.view === 'settings' && (
         <SettingsView
@@ -333,36 +339,6 @@ function AgentsView({ agents }: { agents: Agent[] }) {
           </Card>
         ))}
       </div>
-    </div>
-  );
-}
-
-function AlertsView({ events, running, onInject }: { events: SimulationEvent[]; running: boolean; onInject: () => void }) {
-  const alerts = events.filter((event) => event.level === 'warn' || event.level === 'error');
-  return (
-    <div className="runtime-stack">
-      <EditableFieldList
-        storageKey={ALERTS_PAGE_FIELDS.storageKey}
-        fields={ALERTS_PAGE_FIELDS.fields}
-        initial={ALERTS_PAGE_FIELDS.initial}
-        title={ALERTS_PAGE_FIELDS.title}
-        eyebrow={ALERTS_PAGE_FIELDS.eyebrow}
-        description={ALERTS_PAGE_FIELDS.description}
-      />
-      <Card className="runtime-card" title="异常与告警记录" extra={<Button danger icon={<AlertOutlined />} disabled={!running} onClick={onInject}>注入异常</Button>}>
-        {alerts.length ? alerts.map((event) => (
-          <div className="alert-record" key={event.id}>
-            <span className={`alert-severity ${event.level}`} />
-            <time>{event.time}</time>
-            <div><b>{event.source || (event.level === 'error' ? '错误' : '告警')}</b><p>{event.message}</p></div>
-            <div className="runtime-alert-actions">
-              <Tag color={event.level === 'error' ? 'error' : 'warning'}>{event.level}</Tag>
-              <InlineEditable storageKey="simulation::alerts::row" rowId={event.id} fieldKey="severity_override" type="select" options={ALERT_ROW_FIELDS.fields[0].options} label="严重度调整" />
-              <InlineEditable storageKey="simulation::alerts::row" rowId={event.id} fieldKey="ack_note" type="text" placeholder="确认/处理备注" label="确认处理备注" />
-            </div>
-          </div>
-        )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前运行没有告警" />}
-      </Card>
     </div>
   );
 }

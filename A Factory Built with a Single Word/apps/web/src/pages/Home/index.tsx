@@ -367,22 +367,77 @@ export default function Home() {
   };
   */
 
-  const buildAnalysisSources = (projectId?: string | null) => {
+  const fileToDataUrl = (file: File): Promise<string | undefined> =>
+    new Promise((resolve) => {
+      if (!file.type.startsWith('image/')) {
+        resolve(undefined);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        if (!result) {
+          resolve(undefined);
+          return;
+        }
+        // Compress oversized floorplan images so the analysis request stays fast
+        const img = new Image();
+        img.onload = () => {
+          const maxEdge = 1280;
+          const scale = Math.min(1, maxEdge / Math.max(img.width, img.height, 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(result);
+            return;
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = () => resolve(result);
+        img.src = result;
+      };
+      reader.onerror = () => resolve(undefined);
+      reader.readAsDataURL(file);
+    });
+
+  const buildAnalysisSources = async (projectId?: string | null) => {
     const kinds = ['floorplan', 'orders', 'robot', 'rules', 'other'] as const;
-    // 已持久化文件 → 带 file_id/project_id（后端读取内容参与分析）
+    // 已持久化文件 → 带 file_id/project_id（后端读取正文或平面图图片参与分析）
     const persisted = Object.entries(persistedFiles).map(([slot, ref]) => ({
       kind: (kinds.includes(slot as typeof kinds[number]) ? slot : 'other') as typeof kinds[number],
       name: ref.name,
       file_id: ref.file_id,
       project_id: ref.project_id,
     }));
-    // 尚未持久化的本地文件 → 至少提供名称（项目创建后 persistUploads 补齐）
-    const local = Object.entries(uploadedSlots).map(([slot, file]) => ({
-      kind: (kinds.includes(slot as typeof kinds[number]) ? slot : 'other') as typeof kinds[number],
-      name: file.name,
-      file_id: undefined,
-      project_id: projectId ?? undefined,
-    }));
+    // 尚未持久化的本地文件 → 平面图压缩为 data:image/*，文本类直接读取前 3000 字
+    const textExts = ['.txt', '.csv', '.json', '.yaml', '.yml', '.md'];
+    const local = await Promise.all(
+      Object.entries(uploadedSlots).map(async ([slot, file]) => {
+        let content: string | undefined;
+        const lower = file.name.toLowerCase();
+        if (slot === 'floorplan' && file.type.startsWith('image/')) {
+          content = await fileToDataUrl(file);
+        } else if (textExts.some((ext) => lower.endsWith(ext))) {
+          try {
+            content = (await file.text()).slice(0, 3000);
+          } catch {
+            content = undefined;
+          }
+        }
+        return {
+          kind: (kinds.includes(slot as typeof kinds[number]) ? slot : 'other') as typeof kinds[number],
+          name: file.name,
+          file_id: undefined,
+          project_id: projectId ?? undefined,
+          content,
+        };
+      }),
+    );
     return [...persisted, ...local];
   };
 
@@ -402,10 +457,11 @@ export default function Home() {
     setGenerating(true);
     setGenStep(0);
     try {
+      const sources = await buildAnalysisSources(selectedProjectId);
       const started = await startRequirementAnalysis({
         requirement: normalizedRequirement,
         project_id: selectedProjectId ?? undefined,
-        sources: buildAnalysisSources(selectedProjectId),
+        sources,
       });
       // Agens analysis runs as a durable backend job. Polling keeps the page
       // responsive and survives a slow model without a browser/proxy timeout.
@@ -517,25 +573,30 @@ export default function Home() {
         savePendingOperations();
       }
       await persistUploads(projectId);
-      // 先用补充后的 profile 重新分析（异步任务 + 保留全部文件引用，不再丢弃附件）
-      const enrichedReq = requirement + '\n\n' +
-        Object.entries(analysis.profile)
-          .filter(([_, v]) => v != null && !(Array.isArray(v) && v.length === 0))
-          .map(([k, v]) => Array.isArray(v) ? `${k}: ${v.join('、')}` : `${k}: ${v}`)
-          .join('\n');
-      const started = await startRequirementAnalysis({
-        requirement: enrichedReq,
-        project_id: projectId,
-        sources: buildAnalysisSources(projectId),
-      });
-      const freshAnalysis = await waitForRequirementAnalysis(started.job_id, () => setGenStep(3));
-      setAnalysis(freshAnalysis);
-      setConfirmedAssumptions(freshAnalysis.assumptions.filter(
-        (a) => confirmedAssumptions.includes(a),
-      ));
+      // 若首次分析已成功使用 Agnes 多模态语义分析，直接复用 job_id 避免双倍消耗额度与 429 覆盖
+      let targetJobId = analysis.job_id;
+      if (analysis.analysis_method !== 'agnes_structured_output') {
+        const enrichedReq = requirement + '\n\n' +
+          Object.entries(analysis.profile)
+            .filter(([_, v]) => v != null && !(Array.isArray(v) && v.length === 0))
+            .map(([k, v]) => Array.isArray(v) ? `${k}: ${v.join('、')}` : `${k}: ${v}`)
+            .join('\n');
+        const sources = await buildAnalysisSources(projectId);
+        const started = await startRequirementAnalysis({
+          requirement: enrichedReq,
+          project_id: projectId,
+          sources,
+        });
+        const freshAnalysis = await waitForRequirementAnalysis(started.job_id, () => setGenStep(3));
+        setAnalysis(freshAnalysis);
+        setConfirmedAssumptions(freshAnalysis.assumptions.filter(
+          (a) => confirmedAssumptions.includes(a),
+        ));
+        targetJobId = freshAnalysis.job_id;
+      }
       setGenStep(3);
       const result = await generatePlanCandidates({
-        job_id: freshAnalysis.job_id,
+        job_id: targetJobId,
         profile: analysis.profile,
         assumptions: confirmedAssumptions,
         questions: questionAnswers,

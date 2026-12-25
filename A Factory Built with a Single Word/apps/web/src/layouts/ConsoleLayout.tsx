@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Layout, Menu, type MenuProps } from 'antd';
+import { Layout, Menu, Tooltip, type MenuProps } from 'antd';
 import {
   AlertOutlined,
   BarChartOutlined,
@@ -116,6 +116,7 @@ export function ConsoleLayout() {
     children: g.items.map((item) => ({
       key: item.key,
       icon: item.icon,
+      title: item.label,
       label: collapsed ? undefined : <span className="sider-item-label"><span>{item.label}</span></span>,
     })),
   }));
@@ -162,25 +163,51 @@ export function ConsoleLayout() {
 
           {/* 主导航菜单（精简：无重复数字指标） */}
           <div className="sider-menu-wrap">
-            <Menu
-              mode="inline"
-              theme="dark"
-              selectedKeys={[activeKey]}
-              items={menuItems}
-              onClick={({ key }) => {
-                const target = allItems.find((m) => m.key === key);
-                if (target) navigate(`${target.path}${location.search}`);
-              }}
-              className="ican-side-menu"
-            />
+            {collapsed ? (
+              <nav className="sider-collapsed-nav" aria-label="仿真控制台导航">
+                {MENU_GROUPS.map((g, gi) => (
+                  <div className="sider-collapsed-group" key={g.group}>
+                    {gi > 0 && <div className="sider-collapsed-divider" />}
+                    {g.items.map((item) => {
+                      const isActive = activeKey === item.key;
+                      return (
+                        <Tooltip key={item.key} title={item.label} placement="right" mouseEnterDelay={0.1}>
+                          <button
+                            type="button"
+                            className={`sider-collapsed-item ${isActive ? 'is-active' : ''}`}
+                            aria-label={item.label}
+                            aria-current={isActive ? 'page' : undefined}
+                            onClick={() => navigate(`${item.path}${location.search}`)}
+                          >
+                            {item.icon}
+                          </button>
+                        </Tooltip>
+                      );
+                    })}
+                  </div>
+                ))}
+              </nav>
+            ) : (
+              <Menu
+                mode="inline"
+                theme="dark"
+                selectedKeys={[activeKey]}
+                items={menuItems}
+                onClick={({ key }) => {
+                  const target = allItems.find((m) => m.key === key);
+                  if (target) navigate(`${target.path}${location.search}`);
+                }}
+                className="ican-side-menu"
+              />
+            )}
           </div>
 
           {/* 底部状态：仿真运行态 + 折叠控制 */}
           <div className="sider-footer">
-            <div className="sider-run-state">
+            <div className="sider-run-state" title={`仿真状态：${simulationStatusLabel.label}`}>
               <span className={`sider-status-pill ${simulationStatusLabel.cls}`}>
                 <i />
-                {simulationStatusLabel.label}
+                {!collapsed && <span className="sider-status-pill-text">{simulationStatusLabel.label}</span>}
               </span>
             </div>
             <div
