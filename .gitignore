@@ -1,0 +1,62 @@
+# 根级忽略规则（2026-09-07）
+# 说明：git 根在 E:/UJN/ICAN，而代码位于子目录
+# "A Factory Built with a Single Word/"（该目录内有完整的 .gitignore）。
+# 本文件只负责根级散落文件，避免根上的敏感/临时文件被误提交。
+
+# 本地 AI/工作区数据
+.agnes/
+.pcbin/
+.workbuddy/
+.pytest_cache/
+
+# 根目录散落的设计参考图与审计报告（避免仓库冗余与误传历史日志/密钥）
+/Front_images/
+/A Factory Built with a Single Word/Front_images/
+/COMPREHENSIVE-FIX-PLAN.md
+/FRONTEND-AUDIT-REPORT.md
+/FULL-CHAIN-AUDIT-2026-08-05.md
+/HEALTH-CHECK-REPORT.md
+/VERIFICATION-REPORT-2026-08-05.md
+
+# 敏感配置与密钥
+.env
+.env.*
+!.env.example
+!.env.production
+!.env.test
+*.pem
+*.key
+
+# 数据库与备份
+*.db
+*.db.bak
+*.sqlite
+*.sqlite3
+
+# 日志
+logs/
+*.log
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+coverage/
+htmlcov/
+
+# 临时文件与备份
+*.bak
+*.tmp
+*.blend1
+
+# 测试产物
+.test-*.db
+*.test-*.db
+tests/.artifacts/
+e2e-artifacts/
