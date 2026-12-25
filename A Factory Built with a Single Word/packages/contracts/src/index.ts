@@ -376,8 +376,9 @@ export interface LearningPathStep {
 
 export interface HotResource {
   rank: number;
+  id?: string;
   name: string;
-  downloads: string;
+  downloads: number | string;
   views: number;
 }
 

@@ -57,6 +57,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthRead:
     )
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="账号或密码错误")
+    user.preferences = {**(user.preferences or {}), "last_login_at": f"{_utcnow().isoformat()}Z"}
+    db.commit()
     return AuthRead(token=issue_token(db, user, payload.remember), user=user_to_read(user))
 
 
@@ -77,7 +79,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> AuthRea
         role="operator",
         department=payload.department,
         avatar=f"https://api.dicebear.com/7.x/avataaars/svg?seed={quote(payload.name)}",
-        preferences=DEFAULT_PREFERENCES,
+        preferences={**DEFAULT_PREFERENCES, "last_login_at": f"{_utcnow().isoformat()}Z"},
     )
     db.add(user)
     try:
@@ -174,8 +176,20 @@ def change_password(
 
 
 @router.get(f"{PREFIX}/users/me", response_model=UserRead, tags=["users"])
-def get_my_profile(user: User = Depends(get_current_user)) -> UserRead:
-    return user_to_read(user)
+def get_my_profile(
+    user: User = Depends(get_current_user),
+    token: str = Depends(get_current_token),
+    db: Session = Depends(get_db),
+) -> UserRead:
+    result = user_to_read(user)
+    if not result.last_login_at:
+        stored = db.get(AuthToken, hash_token(token))
+        if stored is not None and stored.created_at is not None:
+            ts = f"{stored.created_at.isoformat()}Z"
+            user.preferences = {**(user.preferences or {}), "last_login_at": ts}
+            db.commit()
+            result = result.model_copy(update={"last_login_at": ts})
+    return result
 
 
 def _validate_avatar_value(value: str) -> str:
@@ -203,16 +217,28 @@ def update_profile(
     payload: ProfileUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> UserRead:
     data = payload.model_dump(exclude_unset=True)
+    current_prefs = dict(user.preferences or {})
     prefs = data.get("preferences")
     if prefs is not None:
-        merged = {**(user.preferences or {}), **{k: v for k, v in prefs.items() if v is not None}}
-        UserPreferences.model_validate(merged)
-        user.preferences = merged
+        merged_pref_fields = {
+            **{k: v for k, v in current_prefs.items() if k in DEFAULT_PREFERENCES},
+            **{k: v for k, v in prefs.items() if v is not None},
+        }
+        UserPreferences.model_validate(merged_pref_fields)
+        current_prefs.update(merged_pref_fields)
+    profile_changed = False
+    if "company" in data and data["company"] is not None:
+        current_prefs["company"] = data["company"].strip()
+        profile_changed = True
+    if "occupation" in data and data["occupation"] is not None:
+        current_prefs["occupation"] = data["occupation"].strip()
+        profile_changed = True
     if "name" in data and data["name"] is not None:
         name = data["name"].strip()
         if not name:
             raise HTTPException(status_code=422, detail="昵称不能为空")
         user.name = name
+        profile_changed = True
     if "department" in data and data["department"] is not None:
         department = data["department"].strip()
         if not department:
@@ -221,8 +247,13 @@ def update_profile(
     if "avatar" in data and data["avatar"] is not None:
         try:
             user.avatar = _validate_avatar_value(data["avatar"])
+            profile_changed = True
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if profile_changed:
+        current_prefs["profile_updated_at"] = f"{_utcnow().isoformat()}Z"
+    if prefs is not None or profile_changed:
+        user.preferences = current_prefs
     db.commit()
     db.refresh(user)
     return user_to_read(user)

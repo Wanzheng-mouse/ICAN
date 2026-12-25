@@ -132,18 +132,68 @@ def create_user_template(
     )
 
 
+def _real_event_counts(db: Session, template_ids: list[str] | None = None) -> dict[str, tuple[int, int]]:
+    """Aggregate real (downloads, views) strictly from TemplateEvent rows."""
+    query = db.query(
+        TemplateEvent.template_id,
+        TemplateEvent.event_type,
+        func.count(TemplateEvent.id),
+    )
+    if template_ids is not None:
+        if not template_ids:
+            return {}
+        query = query.filter(TemplateEvent.template_id.in_(template_ids))
+    rows = query.group_by(TemplateEvent.template_id, TemplateEvent.event_type).all()
+    counts: dict[str, list[int]] = {}
+    for tpl_id, event_type, cnt in rows:
+        bucket = counts.setdefault(str(tpl_id), [0, 0])
+        if event_type in {"download", "apply"}:
+            bucket[0] += int(cnt)
+        elif event_type in {"view", "preview"}:
+            bucket[1] += int(cnt)
+    return {k: (v[0], v[1]) for k, v in counts.items()}
+
+
+def _template_to_read(tpl: Template, counts: dict[str, tuple[int, int]]) -> TemplateRead:
+    downloads, views = counts.get(tpl.id, (0, 0))
+    return TemplateRead(
+        id=tpl.id,
+        category=tpl.category,
+        title=tpl.title,
+        description=tpl.description,
+        cover=tpl.cover,
+        industry=tpl.industry,
+        difficulty=tpl.difficulty,
+        downloads=downloads,
+        views=views,
+        updated_at=tpl.updated_at,
+        profile=tpl.profile,
+        quality_score=tpl.quality_score,
+    )
+
+
 @router.get(f"{PREFIX}/resource/hot-resources", tags=["resource"])
 def list_hot_resources(db: Session = Depends(get_db)) -> list[dict]:
-    items = (
-        db.query(Template)
-        .filter(Template.published.is_(True))
-        .order_by(Template.downloads.desc())
-        .limit(10)
-        .all()
-    )
+    items = db.query(Template).filter(Template.published.is_(True)).all()
+    counts = _real_event_counts(db, [t.id for t in items])
+    ranked = sorted(
+        items,
+        key=lambda t: (
+            counts.get(t.id, (0, 0))[0],
+            counts.get(t.id, (0, 0))[1],
+            str(t.updated_at or ""),
+        ),
+        reverse=True,
+    )[:10]
     return [
-        {"rank": i + 1, "name": t.title, "downloads": t.downloads, "views": t.views}
-        for i, t in enumerate(items)
+        {
+            "rank": i + 1,
+            "id": t.id,
+            "name": t.title,
+            "downloads": counts.get(t.id, (0, 0))[0],
+            "views": counts.get(t.id, (0, 0))[1],
+        }
+        for i, t in enumerate(ranked)
     ]
 
 
@@ -207,8 +257,10 @@ def list_categories(db: Session = Depends(get_db)) -> list[dict]:
 
 
 @router.get(f"{PREFIX}/resource/templates", response_model=list[TemplateRead], tags=["resource"])
-def list_resource_templates(db: Session = Depends(get_db)) -> list[Template]:
-    return list(db.query(Template).filter(Template.published.is_(True)).all())
+def list_resource_templates(db: Session = Depends(get_db)) -> list[TemplateRead]:
+    items = list(db.query(Template).filter(Template.published.is_(True)).all())
+    counts = _real_event_counts(db, [t.id for t in items])
+    return [_template_to_read(t, counts) for t in items]
 
 
 @router.get(
@@ -234,6 +286,7 @@ def recommend_templates(
         key=lambda item: item[0],
         reverse=True,
     )
+    counts = _real_event_counts(db, [t.id for _, t in ranked[:6]])
     return [
         TemplateRecommendationRead(
             id=t.id,
@@ -243,8 +296,8 @@ def recommend_templates(
             cover=t.cover,
             industry=t.industry,
             difficulty=t.difficulty,
-            downloads=t.downloads,
-            views=t.views,
+            downloads=counts.get(t.id, (0, 0))[0],
+            views=counts.get(t.id, (0, 0))[1],
             updated_at=t.updated_at,
             profile=t.profile,
             quality_score=t.quality_score,
@@ -274,9 +327,9 @@ def record_template_event(
             event_type=payload.event_type,
         )
     )
-    if payload.event_type in {"view", "preview"}:
-        template.views = int(template.views or 0) + 1
-    elif payload.event_type == "download":
-        template.downloads = int(template.downloads or 0) + 1
+    db.flush()
+    downloads, views = _real_event_counts(db, [template_id]).get(template_id, (0, 0))
+    template.downloads = downloads
+    template.views = views
     db.commit()
-    return {"status": "ok"}
+    return {"status": "ok", "downloads": downloads, "views": views}

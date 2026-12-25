@@ -61,6 +61,10 @@ export interface UserInfo {
   name: string;
   email: string;
   department: string;
+  company?: string;
+  occupation?: string;
+  last_login_at?: string;
+  profile_updated_at?: string;
   avatar: string;
   role: 'admin' | 'operator' | 'viewer';
   preferences?: {

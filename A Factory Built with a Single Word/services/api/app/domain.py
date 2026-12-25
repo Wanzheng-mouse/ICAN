@@ -59,14 +59,20 @@ def verify_password(password: str, encoded: str) -> bool:
 
 
 def user_to_read(user: User) -> UserRead:
+    raw_prefs = user.preferences or {}
+    pref_fields = {k: v for k, v in raw_prefs.items() if k in DEFAULT_PREFERENCES}
     return UserRead(
         id=user.id,
         name=user.name,
         email=user.email,
         department=user.department,
+        company=str(raw_prefs.get("company") or ""),
+        occupation=str(raw_prefs.get("occupation") or ""),
+        last_login_at=str(raw_prefs.get("last_login_at") or ""),
+        profile_updated_at=str(raw_prefs.get("profile_updated_at") or ""),
         role=user.role,
         avatar=user.avatar,
-        preferences={**DEFAULT_PREFERENCES, **(user.preferences or {})},
+        preferences={**DEFAULT_PREFERENCES, **pref_fields},
     )
 
 
@@ -270,8 +276,8 @@ DEFAULT_TEMPLATES = [
         "cover": "ecom",
         "industry": "电商",
         "difficulty": "easy",
-        "downloads": 1200,
-        "views": 356,
+        "downloads": 0,
+        "views": 0,
         "updated_at": "2024-05-20",
         "quality_score": 86,
         "profile": {
@@ -289,8 +295,8 @@ DEFAULT_TEMPLATES = [
         "cover": "coldchain",
         "industry": "冷链",
         "difficulty": "medium",
-        "downloads": 987,
-        "views": 298,
+        "downloads": 0,
+        "views": 0,
         "updated_at": "2024-05-18",
         "quality_score": 91,
         "profile": {
@@ -309,8 +315,8 @@ DEFAULT_TEMPLATES = [
         "cover": "strategy",
         "industry": "通用",
         "difficulty": "medium",
-        "downloads": 2300,
-        "views": 512,
+        "downloads": 0,
+        "views": 0,
         "updated_at": "2024-05-15",
         "quality_score": 80,
         "profile": {"industries": ["通用"], "flows": ["调度", "拥堵优化"]},
@@ -323,8 +329,8 @@ DEFAULT_TEMPLATES = [
         "cover": "report",
         "industry": "医药",
         "difficulty": "hard",
-        "downloads": 1100,
-        "views": 277,
+        "downloads": 0,
+        "views": 0,
         "updated_at": "2024-05-12",
         "quality_score": 94,
         "profile": {
@@ -341,8 +347,8 @@ DEFAULT_TEMPLATES = [
         "cover": "3c",
         "industry": "3C",
         "difficulty": "hard",
-        "downloads": 1412,
-        "views": 421,
+        "downloads": 0,
+        "views": 0,
         "updated_at": "2026-07-17",
         "quality_score": 88,
         "profile": {
@@ -360,8 +366,8 @@ DEFAULT_TEMPLATES = [
         "cover": "medical",
         "industry": "医药",
         "difficulty": "hard",
-        "downloads": 1100,
-        "views": 277,
+        "downloads": 0,
+        "views": 0,
         "updated_at": "2026-07-16",
         "quality_score": 94,
         "profile": {
@@ -380,8 +386,8 @@ DEFAULT_TEMPLATES = [
         "cover": "pallet",
         "industry": "制造",
         "difficulty": "medium",
-        "downloads": 760,
-        "views": 205,
+        "downloads": 0,
+        "views": 0,
         "updated_at": "2026-07-15",
         "quality_score": 82,
         "profile": {

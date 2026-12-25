@@ -248,6 +248,11 @@ export default function Resource() {
     trackEvent.mutate({ templateId: template.id, eventType: 'preview', projectId: activeProjectId });
   };
 
+  const livePreviewTpl = useMemo(() => {
+    if (!previewTpl) return null;
+    return templates.find((t) => t.id === previewTpl.id) ?? previewTpl;
+  }, [previewTpl, templates]);
+
   const applyToProject = async (template: SceneTemplate) => {
     setApplyingTemplateId(template.id);
     try {
@@ -533,32 +538,38 @@ export default function Resource() {
             )} />
           </SectionCard>
           <SectionCard title="热门资源">
-            <List dataSource={hot} loading={hotQuery.isLoading} locale={{ emptyText: '暂无热度数据' }} renderItem={(item, index) => (
-              <List.Item>
-                <span className={`resource-rank ${index < 3 ? 'is-hot' : ''}`}>{item.rank || index + 1}</span>
-                <List.Item.Meta title={item.name}
-                  description={<span><DownloadOutlined /> {item.downloads} · <EyeOutlined /> {item.views}</span>} />
-              </List.Item>
-            )} />
+            <List dataSource={hot} loading={hotQuery.isLoading} locale={{ emptyText: '暂无热度数据' }} renderItem={(item, index) => {
+              const matched = templates.find((t) => (item.id && t.id === item.id) || t.title === item.name);
+              return (
+                <List.Item
+                  className={matched ? 'resource-learning-item' : undefined}
+                  onClick={() => matched && preview(matched)}
+                >
+                  <span className={`resource-rank ${index < 3 ? 'is-hot' : ''}`}>{item.rank || index + 1}</span>
+                  <List.Item.Meta title={item.name}
+                    description={<span><DownloadOutlined /> {item.downloads} · <EyeOutlined /> {item.views}</span>} />
+                </List.Item>
+              );
+            }} />
           </SectionCard>
         </aside>
       </div>
 
-      <Modal title="模板预览" open={previewTpl !== null} onCancel={() => setPreviewTpl(null)}
+      <Modal title="模板预览" open={livePreviewTpl !== null} onCancel={() => setPreviewTpl(null)}
         footer={[
           <Button key="close" onClick={() => setPreviewTpl(null)}>关闭</Button>,
-          <Button key="apply" type="primary" icon={<FolderOpenOutlined />} loading={Boolean(previewTpl && applyingTemplateId === previewTpl.id)}
-            onClick={() => previewTpl && void applyToProject(previewTpl)}>应用到项目</Button>,
+          <Button key="apply" type="primary" icon={<FolderOpenOutlined />} loading={Boolean(livePreviewTpl && applyingTemplateId === livePreviewTpl.id)}
+            onClick={() => livePreviewTpl && void applyToProject(livePreviewTpl)}>应用到项目</Button>,
         ]}>
-        {previewTpl && (
+        {livePreviewTpl && (
           <div className="resource-preview">
             <div className="tpl-card-cover tpl-card-cover--preview">
-              <HeroIllustration variant={illustrationVariant(`${previewTpl.title} ${previewTpl.industry} ${previewTpl.category}`)} height={0} />
+              <HeroIllustration variant={illustrationVariant(`${livePreviewTpl.title} ${livePreviewTpl.industry} ${livePreviewTpl.category}`)} height={0} />
             </div>
-            <div className="tpl-card-tags"><Tag className={`tpl-tag tpl-tag--${previewTpl.category}`}>{categoryLabel(previewTpl.category)}</Tag><Tag className="tpl-tag tpl-tag--neutral">{previewTpl.industry}</Tag></div>
-            <h3>{previewTpl.title}</h3>
-            <p>{previewTpl.description}</p>
-            <div className="tpl-card-meta"><span><CalendarOutlined /> {previewTpl.updatedAt}</span><span><DownloadOutlined /> {formatCount(previewTpl.downloads)}</span><span><EyeOutlined /> {formatCount(previewTpl.views)}</span></div>
+            <div className="tpl-card-tags"><Tag className={`tpl-tag tpl-tag--${livePreviewTpl.category}`}>{categoryLabel(livePreviewTpl.category)}</Tag><Tag className="tpl-tag tpl-tag--neutral">{livePreviewTpl.industry}</Tag></div>
+            <h3>{livePreviewTpl.title}</h3>
+            <p>{livePreviewTpl.description}</p>
+            <div className="tpl-card-meta"><span><CalendarOutlined /> {livePreviewTpl.updatedAt}</span><span><DownloadOutlined /> {formatCount(livePreviewTpl.downloads)}</span><span><EyeOutlined /> {formatCount(livePreviewTpl.views)}</span></div>
           </div>
         )}
       </Modal>

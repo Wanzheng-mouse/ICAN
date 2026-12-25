@@ -29,6 +29,10 @@ export interface UserInfoRead {
   name: string;
   email: string;
   department: string;
+  company?: string;
+  occupation?: string;
+  last_login_at?: string;
+  profile_updated_at?: string;
   role: 'admin' | 'operator' | 'viewer';
   avatar: string;
   preferences?: {
@@ -90,6 +94,8 @@ export interface UpdateProfilePayload {
   name?: string;
   avatar?: string;
   department?: string;
+  company?: string;
+  occupation?: string;
   preferences?: Partial<NonNullable<UserInfoRead['preferences']>>;
 }
 

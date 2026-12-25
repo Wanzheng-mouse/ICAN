@@ -335,6 +335,10 @@ class UserRead(BaseModel):
     name: str
     email: str
     department: str
+    company: str = ""
+    occupation: str = ""
+    last_login_at: str = ""
+    profile_updated_at: str = ""
     role: Literal["admin", "operator", "viewer"]
     avatar: str
     preferences: UserPreferences = Field(default_factory=UserPreferences)
@@ -392,6 +396,8 @@ class ProfileUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     avatar: str | None = Field(default=None, max_length=3_000_000)
     department: str | None = Field(default=None, min_length=1, max_length=120)
+    company: str | None = Field(default=None, max_length=120)
+    occupation: str | None = Field(default=None, max_length=120)
     preferences: UserPreferencesUpdate | None = None
 
 
