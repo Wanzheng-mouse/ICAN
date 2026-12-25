@@ -1,11 +1,11 @@
-# ICAN · 一言造厂（无人仓生成与进化平台）
+# 一言造厂（无人仓生成与进化平台）
 
 基于自然语言需求输入、参数化黄金样板与 3D 数字孪生仿真的无人仓规划、验证与方案进化平台。
 
 ## 目录结构
 
 ```text
-ICAN/
+项目根目录/
 └── A Factory Built with a Single Word/
     ├── apps/web/              # React + TypeScript + Vite 前端（Three.js 3D 仿真、Konva 编辑器）
     ├── services/api/          # FastAPI + SQLAlchemy 后端（仿真引擎、交通调度、NSGA-II 进化、AI 分析）
@@ -43,9 +43,7 @@ copy .env.example .env
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-> `.env` 关键配置项（勿提交至 Git）：
-> - `ICAN_AGNES_API_KEY`：Agnes 大模型密钥（留空时自动降级为规则分析）
-> - `ICAN_LLM_MODEL`：默认 `agnes-3.0-flash`
+> `.env` 关键配置项（勿提交至 Git）：参照 `.env.example` 填写 Agnes 大模型密钥（留空时自动降级为规则分析）与模型名称（默认 `agnes-3.0-flash`）。
 
 ### 2. 启动前端（Vite）
 
