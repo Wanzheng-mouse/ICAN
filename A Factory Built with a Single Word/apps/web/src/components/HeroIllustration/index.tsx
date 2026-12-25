@@ -38,276 +38,224 @@ export function HeroIllustration({ variant = 'warehouse', height = 240, classNam
  * - 地面网格 + 顶灯 + 数据流粒子
  */
 function IsometricWarehouseIllustration({ height, className }: { height: number; className?: string }) {
+  // True 2:1 isometric projection: x -> right-down, y -> left-down, z -> up
+  const OX = 320;
+  const OY = 112;
+  const iso = (x: number, y: number, z = 0): [number, number] => [
+    OX + (x - y) * 26,
+    OY + (x + y) * 13 - z * 16,
+  ];
+  const pts = (list: Array<[number, number, number]>) =>
+    list.map(([x, y, z]) => {
+      const [px, py] = iso(x, y, z);
+      return `${px.toFixed(1)},${py.toFixed(1)}`;
+    }).join(' ');
+
+  const Box = ({
+    x, y, z, w, d, h, top, left, right, stroke = 'rgba(0,0,0,0.18)', sw = 0.5,
+  }: {
+    x: number; y: number; z: number; w: number; d: number; h: number;
+    top: string; left: string; right: string; stroke?: string; sw?: number;
+  }) => (
+    <g stroke={stroke} strokeWidth={sw} strokeLinejoin="round">
+      <polygon points={pts([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]])} fill={left} />
+      <polygon points={pts([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]])} fill={right} />
+      <polygon points={pts([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]])} fill={top} />
+    </g>
+  );
+
+  const cargoPalette: Array<[string, string, string]> = [
+    ['#e0b484', '#bd8856', '#9b6b3e'],
+    ['#8ebfa8', '#60967d', '#44725d'],
+    ['#b2c0d1', '#8195ad', '#5e7289'],
+    ['#deb2a0', '#b87f69', '#945f4b'],
+  ];
+
+  const renderRack = (rx: number, ry: number, bays = 3, levels = 3, seed = 0) => {
+    const bw = 0.9;
+    const rd = 0.85;
+    const lh = 0.92;
+    const totalW = bays * bw;
+    const totalH = levels * lh + 0.15;
+    const items: React.ReactNode[] = [];
+    // Back posts
+    for (let b = 0; b <= bays; b++) {
+      items.push(
+        <Box key={`bp-${rx}-${b}`} x={rx + b * bw - 0.06} y={ry} z={0} w={0.12} d={0.12} h={totalH} top="#8f9aa6" left="#5f6b77" right="#46505a" sw={0.3} />,
+      );
+    }
+    // Levels back-to-front
+    for (let l = 0; l < levels; l++) {
+      const lz = l * lh + 0.12;
+      // Shelf deck
+      items.push(
+        <Box key={`dk-${rx}-${l}`} x={rx} y={ry} z={lz} w={totalW} d={rd} h={0.1} top="#7a8591" left="#535d67" right="#3d454d" sw={0.3} />,
+      );
+      // Totes/pallets on deck
+      for (let b = 0; b < bays; b++) {
+        if ((l + b + seed) % 5 === 4) continue;
+        const [top, left, right] = cargoPalette[(l * 3 + b + seed) % cargoPalette.length];
+        items.push(
+          <Box
+            key={`cg-${rx}-${l}-${b}`}
+            x={rx + b * bw + 0.12}
+            y={ry + 0.1}
+            z={lz + 0.1}
+            w={bw - 0.24}
+            d={rd - 0.2}
+            h={0.56}
+            top={top}
+            left={left}
+            right={right}
+          />,
+        );
+      }
+    }
+    // Front posts
+    for (let b = 0; b <= bays; b++) {
+      items.push(
+        <Box key={`fp-${rx}-${b}`} x={rx + b * bw - 0.06} y={ry + rd - 0.12} z={0} w={0.12} d={0.12} h={totalH} top="#a7b2bd" left="#707d8a" right="#525d68" sw={0.3} />,
+      );
+    }
+    return <g key={`rack-${rx}-${ry}`}>{items}</g>;
+  };
+
+  const renderAgv = (x: number, y: number, bodyTop: string, accent: string) => {
+    const [cx, cy] = iso(x + 0.35, y + 0.28, 0.02);
+    return (
+      <g>
+        <ellipse cx={cx} cy={cy + 3} rx="18" ry="8" fill="rgba(0,0,0,0.34)" />
+        <Box x={x} y={y} z={0.05} w={0.78} d={0.56} h={0.26} top={bodyTop} left="#384047" right="#272d33" stroke="rgba(255,255,255,0.12)" sw={0.4} />
+        <Box x={x + 0.16} y={y + 0.1} z={0.31} w={0.46} d={0.36} h={0.36} top="#e4b784" left="#bc8958" right="#96693d" />
+        <circle cx={cx + 5} cy={cy - 1} r="2.2" fill={accent} />
+      </g>
+    );
+  };
+
+  const renderArm = (x: number, y: number) => {
+    const [bx, by] = iso(x, y, 0.45);
+    return (
+      <g>
+        <Box x={x - 0.32} y={y - 0.32} z={0} w={0.64} d={0.64} h={0.28} top="#6c757d" left="#495057" right="#343a40" />
+        <circle cx={bx} cy={by + 2} r="7" fill="#c98b55" stroke="#5b3b20" strokeWidth="0.8" />
+        <line x1={bx} y1={by} x2={bx - 13} y2={by - 20} stroke="#dfb07d" strokeWidth="5.5" strokeLinecap="round" />
+        <circle cx={bx - 13} cy={by - 20} r="4.2" fill="#594a3f" />
+        <line x1={bx - 13} y1={by - 20} x2={bx + 9} y2={by - 26} stroke="#e9c496" strokeWidth="4.4" strokeLinecap="round" />
+        <circle cx={bx + 9} cy={by - 26} r="3" fill="#4e8c6e" />
+        <line x1={bx + 9} y1={by - 24} x2={bx + 9} y2={by - 15} stroke="#a8b3be" strokeWidth="2" />
+      </g>
+    );
+  };
+
+  const [r1x, r1y] = iso(0.9, 5.2, 0.02);
+  const [r2x, r2y] = iso(4.2, 5.2, 0.02);
+  const [r3x, r3y] = iso(6.9, 4.1, 0.02);
+  const [r4x, r4y] = iso(6.9, 2.2, 0.02);
+
+  const [agvStartX, agvStartY] = iso(1.2, 5.6, 0.04);
+  const [agvEndX, agvEndY] = iso(4.5, 5.6, 0.04);
+
   return (
     <svg
-      viewBox="0 0 640 360"
+      viewBox="0 0 640 340"
       height={height}
       className={className}
       preserveAspectRatio="xMidYMid meet"
-      style={{ width: '100%' }}
+      style={{ width: '100%', height: '100%', display: 'block' }}
     >
       <defs>
-        {/* 背景渐变（暖色工作室天空） */}
-        <linearGradient id="iso-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#f4eadc" />
-          <stop offset="100%" stopColor="#fbf6ee" />
+        <radialGradient id="studio-glow" cx="50%" cy="54%" r="50%">
+          <stop offset="0%" stopColor="rgba(196, 132, 76, 0.16)" />
+          <stop offset="60%" stopColor="rgba(196, 132, 76, 0.05)" />
+          <stop offset="100%" stopColor="rgba(196, 132, 76, 0)" />
+        </radialGradient>
+        <linearGradient id="slab-top" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#f8f0e4" />
+          <stop offset="100%" stopColor="#e8dac7" />
         </linearGradient>
-        {/* 地面渐变 */}
-        <linearGradient id="iso-floor" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#f7f0e6" />
-          <stop offset="100%" stopColor="#e8dcd0" />
-        </linearGradient>
-        {/* 货架顶面 */}
-        <linearGradient id="iso-shelf-top" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#d4ab84" />
-          <stop offset="100%" stopColor="#be8f66" />
-        </linearGradient>
-        <linearGradient id="iso-shelf-left" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#b9875f" />
-          <stop offset="100%" stopColor="#9c6c47" />
-        </linearGradient>
-        <linearGradient id="iso-shelf-right" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#9a6b48" />
-          <stop offset="100%" stopColor="#7c5336" />
-        </linearGradient>
-        {/* AGV 渐变 */}
-        <linearGradient id="iso-agv" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7da599" />
-          <stop offset="100%" stopColor="#4e7c71" />
-        </linearGradient>
-        {/* 机械臂渐变 */}
-        <linearGradient id="iso-arm" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#c4a287" />
-          <stop offset="100%" stopColor="#8d6b53" />
+        <linearGradient id="belt-top" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#6f8b9c" />
+          <stop offset="100%" stopColor="#526d7d" />
         </linearGradient>
       </defs>
 
-      {/* 背景 */}
-      <rect width="640" height="360" fill="url(#iso-sky)" />
-      {/* 远端仓库墙体（透视感） */}
-      <polygon points="60,80 320,40 580,80 320,120" fill="#e5d7c6" opacity="0.78" />
-      <polygon points="60,80 60,260 320,300 320,120" fill="#d3c0ab" opacity="0.58" />
-      <polygon points="580,80 580,260 320,300 320,120" fill="#bfa78e" opacity="0.58" />
-      {/* 顶部灯带 */}
-      <rect x="120" y="50" width="200" height="6" fill="#e5b869" opacity="0.9" rx="2" />
-      <rect x="340" y="50" width="180" height="6" fill="#e5b869" opacity="0.74" rx="2" />
-      <circle cx="220" cy="55" r="6" fill="#fae2b0" opacity="0.92" />
-      <circle cx="420" cy="55" r="6" fill="#fae2b0" opacity="0.82" />
+      {/* Soft ambient radial warmth directly on transparent background */}
+      <rect width="640" height="340" fill="url(#studio-glow)" />
 
-      {/* 地面（等距） */}
-      <polygon
-        points="60,180 580,180 580,310 60,310"
-        fill="url(#iso-floor)"
-      />
-      {/* 地面网格：横向 */}
-      <g stroke="#c6b4a0" strokeWidth="0.6" opacity="0.58">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <line key={`gf${i}`} x1={80 + i * 100} y1={185 + i * 22} x2={100 + i * 100} y2={305} />
-        ))}
+      {/* Grounded warm drop shadow */}
+      <polygon points={pts([[0.15, 0.35, -0.56], [8.32, 0.35, -0.56], [8.32, 8.12, -0.56], [0.15, 8.12, -0.56]])} fill="rgba(110, 78, 50, 0.14)" />
+
+      {/* Raised isometric warehouse slab */}
+      <Box x={0} y={0} z={-0.38} w={8.1} d={7.8} h={0.38} top="url(#slab-top)" left="#d9c6b0" right="#c2ab90" stroke="rgba(128, 94, 64, 0.22)" sw={0.7} />
+
+      {/* Subtle architectural floor grid */}
+      <g stroke="rgba(142, 108, 78, 0.16)" strokeWidth="0.7">
+        {Array.from({ length: 9 }).map((_, i) => {
+          const [ax, ay] = iso(i, 0, 0);
+          const [bx, by] = iso(i, 7.8, 0);
+          return <line key={`gx-${i}`} x1={ax} y1={ay} x2={bx} y2={by} />;
+        })}
+        {Array.from({ length: 9 }).map((_, i) => {
+          const [ax, ay] = iso(0, i * 0.975, 0);
+          const [bx, by] = iso(8.1, i * 0.975, 0);
+          return <line key={`gy-${i}`} x1={ax} y1={ay} x2={bx} y2={by} />;
+        })}
       </g>
-      {/* 地面网格：纵向 */}
-      <g stroke="#c6b4a0" strokeWidth="0.6" opacity="0.48">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <line key={`gv${i}`} x1={120 + i * 110} y1={210} x2={320 - i * 50} y2={305} />
-        ))}
-      </g>
-      {/* 路径箭头（运行轨道） */}
+
+      {/* Zone floor tints */}
+      <polygon points={pts([[0.45, 0.5, 0.01], [7.6, 0.5, 0.01], [7.6, 2.95, 0.01], [0.45, 2.95, 0.01]])} fill="rgba(94, 134, 160, 0.11)" stroke="rgba(94, 134, 160, 0.32)" strokeWidth="0.8" />
+      <polygon points={pts([[0.45, 6.25, 0.01], [2.4, 6.25, 0.01], [2.4, 7.4, 0.01], [0.45, 7.4, 0.01]])} fill="rgba(78, 140, 110, 0.14)" stroke="rgba(78, 140, 110, 0.42)" strokeWidth="0.8" />
+      <polygon points={pts([[5.85, 6.25, 0.01], [7.6, 6.25, 0.01], [7.6, 7.4, 0.01], [5.85, 7.4, 0.01]])} fill="rgba(200, 138, 85, 0.14)" stroke="rgba(181, 131, 95, 0.42)" strokeWidth="0.8" />
+
+      {/* Dashed AGV travel paths */}
       <path
-        d="M 110 270 L 230 250 L 360 255 L 470 240"
-        stroke="#a8744e"
-        strokeWidth="2.5"
-        strokeDasharray="6 5"
+        d={`M ${r1x} ${r1y} L ${r2x} ${r2y} L ${r3x} ${r3y} L ${r4x} ${r4y}`}
         fill="none"
-        opacity="0.78"
-      />
-      <polygon points="470,240 462,235 462,245" fill="#a8744e" opacity="0.88" />
+        stroke="#b57c4a"
+        strokeWidth="1.9"
+        strokeDasharray="6 5"
+        opacity="0.82"
+      >
+        <animate attributeName="stroke-dashoffset" from="22" to="0" dur="2.2s" repeatCount="indefinite" />
+      </path>
+      <circle cx={r1x} cy={r1y} r="3" fill="#4e8c6e" opacity="0.95" />
+      <circle cx={r3x} cy={r3y} r="3" fill="#c4844c" opacity="0.95" />
 
-      {/* === 立体货架 1（左前） === */}
-      {(() => {
-        const baseX = 140,
-          baseY = 178,
-          w = 110,
-          d = 38,
-          h = 88;
-        // 顶
-        return (
-          <g>
-            <polygon
-              points={`${baseX},${baseY} ${baseX + w},${baseY - d / 2} ${baseX + w + d},${baseY + d / 2 - d} ${baseX + d},${baseY + d / 2}`}
-              fill="url(#iso-shelf-top)"
-              stroke="#7c5336"
-              strokeWidth="0.6"
-            />
-            {/* 实际上方 */}
-            <polygon
-              points={`${baseX + w},${baseY - d / 2} ${baseX + w + d},${baseY + d / 2 - d} ${baseX + w + d},${baseY + d / 2 - d + h} ${baseX + w},${baseY - d / 2 + h}`}
-              fill="url(#iso-shelf-right)"
-            />
-            {/* 左正面 */}
-            <polygon
-              points={`${baseX},${baseY} ${baseX + d},${baseY + d / 2} ${baseX + d},${baseY + d / 2 + h} ${baseX},${baseY + h}`}
-              fill="url(#iso-shelf-left)"
-            />
-            {/* 货位层（5 层） */}
-            {Array.from({ length: 5 }).map((_, i) => {
-              const yOff = (i + 1) * (h / 6);
-              return (
-                <g key={`sh1-${i}`}>
-                  <rect
-                    x={baseX + 6}
-                    y={baseY + yOff - 4}
-                    width={d * 0.85}
-                    height={6}
-                    fill="#5c3d28"
-                    opacity="0.32"
-                  />
-                  {Array.from({ length: 3 }).map((__, j) => (
-                    <rect
-                      key={j}
-                      x={baseX + 10 + j * 10}
-                      y={baseY + yOff - 3}
-                      width={6}
-                      height={4}
-                      fill="#fde68a"
-                      opacity="0.85"
-                    />
-                  ))}
-                </g>
-              );
-            })}
-            {/* 标签 */}
-            <text x={baseX + d * 0.5} y={baseY - d * 0.1} fontSize="9" fill="#fff" textAnchor="middle" opacity="0.8">A 区货架</text>
-          </g>
-        );
-      })()}
+      {/* Storage high-bay racks (strictly aligned, back-to-front painter's order) */}
+      {renderRack(0.75, 0.75, 2, 3, 0)}
+      {renderRack(3.15, 0.75, 2, 3, 1)}
+      {renderRack(5.55, 0.75, 2, 3, 2)}
 
-      {/* === 立体货架 2（中） === */}
-      {(() => {
-        const baseX = 320,
-          baseY = 166,
-          w = 110,
-          d = 38,
-          h = 98;
-        return (
-          <g>
-            <polygon
-              points={`${baseX},${baseY} ${baseX + w},${baseY - d / 2} ${baseX + w + d},${baseY + d / 2 - d} ${baseX + d},${baseY + d / 2}`}
-              fill="url(#iso-shelf-top)"
-              stroke="#7c5336"
-              strokeWidth="0.6"
-            />
-            <polygon
-              points={`${baseX + w},${baseY - d / 2} ${baseX + w + d},${baseY + d / 2 - d} ${baseX + w + d},${baseY + d / 2 - d + h} ${baseX + w},${baseY - d / 2 + h}`}
-              fill="url(#iso-shelf-right)"
-            />
-            <polygon
-              points={`${baseX},${baseY} ${baseX + d},${baseY + d / 2} ${baseX + d},${baseY + d / 2 + h} ${baseX},${baseY + h}`}
-              fill="url(#iso-shelf-left)"
-            />
-            {Array.from({ length: 6 }).map((_, i) => {
-              const yOff = (i + 1) * (h / 7);
-              return (
-                <g key={`sh2-${i}`}>
-                  <rect
-                    x={baseX + 6}
-                    y={baseY + yOff - 4}
-                    width={d * 0.85}
-                    height={6}
-                    fill="#5c3d28"
-                    opacity="0.32"
-                  />
-                  {Array.from({ length: 3 }).map((__, j) => (
-                    <rect
-                      key={j}
-                      x={baseX + 10 + j * 10}
-                      y={baseY + yOff - 3}
-                      width={6}
-                      height={4}
-                      fill="#fde68a"
-                      opacity="0.85"
-                    />
-                  ))}
-                </g>
-              );
-            })}
-            <text x={baseX + d * 0.5} y={baseY - d * 0.1} fontSize="9" fill="#fff" textAnchor="middle" opacity="0.8">B 区货架</text>
-          </g>
-        );
-      })()}
+      {/* Central conveyor spine + pick station */}
+      <Box x={1.25} y={3.72} z={0} w={5.3} d={0.62} h={0.34} top="url(#belt-top)" left="#3c5260" right="#2c3e4a" />
+      <Box x={3.25} y={3.48} z={0} w={1.3} d={1.1} h={0.42} top="#e8d6c0" left="#bea58b" right="#9e856c" />
+      {/* Moving cargo totes on conveyor */}
+      <Box x={1.9} y={3.85} z={0.34} w={0.45} d={0.36} h={0.32} top="#8ec2aa" left="#5f947c" right="#44705c" />
+      <Box x={4.95} y={3.85} z={0.34} w={0.45} d={0.36} h={0.32} top="#e5b884" left="#be8b52" right="#996b38" />
 
-      {/* === AGV 1（左前移动中） === */}
-      <g transform="translate(220, 270)">
-        <ellipse cx="0" cy="14" rx="20" ry="3" fill="rgba(64,44,28,0.18)" />
-        {/* 底盘（等距矩形） */}
-        <polygon points="-18,-2 0,-12 22,-2 4,8" fill="url(#iso-agv)" stroke="#446d63" strokeWidth="0.6" />
-        <polygon points="-18,-2 -18,8 4,18 4,8" fill="#446d63" />
-        <polygon points="22,-2 22,8 4,18 4,8" fill="#33544c" />
-        {/* 顶传感器 */}
-        <rect x="-3" y="-18" width="6" height="6" fill="#9bc2b6" stroke="#446d63" strokeWidth="0.5" />
-        {/* 屏幕指示灯 */}
-        <circle cx="-12" cy="3" r="2" fill="#fffaf3" opacity="0.92" />
-        <circle cx="14" cy="-2" r="2" fill="#e5b869" />
+      {/* Articulated robotic arms flanking inbound/outbound conveyor ends */}
+      {renderArm(1.7, 4.9)}
+      {renderArm(6.2, 4.9)}
+
+      {/* Receiving & shipping dock pads */}
+      <Box x={0.65} y={6.45} z={0} w={1.4} d={0.78} h={0.22} top="#7fb89d" left="#4f876d" right="#3a6651" />
+      <Box x={6.0} y={6.45} z={0} w={1.4} d={0.78} h={0.22} top="#e3b178" left="#ba8248" right="#916231" />
+
+      {/* Charging station */}
+      <Box x={3.55} y={6.55} z={0} w={0.52} d={0.42} h={0.95} top="#7bc49f" left="#4e8c6e" right="#35664e" />
+
+      {/* Active AGVs */}
+      <g>
+        {renderAgv(1.2, 5.2, '#6fa091', '#72f0b5')}
+        <animateTransform
+          attributeName="transform"
+          type="translate"
+          values={`0 0; ${(agvEndX - agvStartX) * 0.35} ${(agvEndY - agvStartY) * 0.35}; 0 0`}
+          dur="6s"
+          repeatCount="indefinite"
+        />
       </g>
-      {/* AGV 1 标签 */}
-      <text x="225" y="298" fontSize="9" fill="#3c6258" opacity="0.9" textAnchor="middle">AGV-01</text>
-
-      {/* === AGV 2（右侧搬运中） === */}
-      <g transform="translate(450, 250)">
-        <ellipse cx="0" cy="14" rx="20" ry="3" fill="rgba(64,44,28,0.18)" />
-        <polygon points="-18,-2 0,-12 22,-2 4,8" fill="url(#iso-agv)" stroke="#446d63" strokeWidth="0.6" />
-        <polygon points="-18,-2 -18,8 4,18 4,8" fill="#446d63" />
-        <polygon points="22,-2 22,8 4,18 4,8" fill="#33544c" />
-        <rect x="-3" y="-18" width="6" height="6" fill="#9bc2b6" stroke="#446d63" strokeWidth="0.5" />
-        <circle cx="-12" cy="3" r="2" fill="#fffaf3" opacity="0.92" />
-        <circle cx="14" cy="-2" r="2" fill="#4e8c6e" />
-      </g>
-      <text x="455" y="278" fontSize="9" fill="#3c6258" opacity="0.9" textAnchor="middle">AGV-03</text>
-
-      {/* === 机械臂（右后） === */}
-      <g transform="translate(540, 220)">
-        {/* 基座 */}
-        <ellipse cx="0" cy="20" rx="14" ry="4" fill="rgba(64,44,28,0.18)" />
-        <rect x="-10" y="6" width="20" height="14" fill="#6d5d50" />
-        <rect x="-14" y="-2" width="28" height="10" fill="url(#iso-arm)" rx="2" />
-        {/* 第一臂 */}
-        <line x1="-4" y1="-2" x2="-22" y2="-30" stroke="url(#iso-arm)" strokeWidth="8" strokeLinecap="round" />
-        <circle cx="-4" cy="-2" r="4" fill="#7c5336" />
-        <circle cx="-22" cy="-30" r="4" fill="#7c5336" />
-        {/* 第二臂 */}
-        <line x1="-22" y1="-30" x2="14" y2="-44" stroke="url(#iso-arm)" strokeWidth="8" strokeLinecap="round" />
-        {/* 末端夹 */}
-        <g transform="translate(14, -44)">
-          <rect x="-3" y="-2" width="6" height="10" fill="#4e4035" />
-          <path d="M -5 8 L 5 8 L 4 12 L -4 12 Z" fill="#2f2620" />
-        </g>
-        {/* 物料盒 */}
-        <rect x="6" y="-58" width="16" height="14" fill="#f3ddb3" stroke="#b38840" strokeWidth="0.6" />
-      </g>
-      <text x="538" y="248" fontSize="9" fill="#7c5336" opacity="0.88" textAnchor="middle">机械臂</text>
-
-      {/* === 充电桩（左下角） === */}
-      <g transform="translate(80, 280)">
-        <rect x="-8" y="-22" width="16" height="22" fill="#4e8c6e" stroke="#36664f" strokeWidth="0.6" />
-        <rect x="-6" y="-19" width="12" height="4" fill="#b7dbc9" />
-        <circle cx="0" cy="-8" r="2" fill="#fffaf3" />
-        <text x="0" y="8" fontSize="9" fill="#36664f" textAnchor="middle">⚡ 充电</text>
-      </g>
-
-      {/* === 数据流粒子 === */}
-      <g opacity="0.72">
-        <circle cx="170" cy="150" r="2" fill="#b5835f">
-          <animate attributeName="cy" values="150;170;150" dur="3s" repeatCount="indefinite" />
-        </circle>
-        <circle cx="450" cy="140" r="2" fill="#c9a47c">
-          <animate attributeName="cy" values="140;170;140" dur="4s" repeatCount="indefinite" />
-        </circle>
-        <circle cx="320" cy="130" r="1.5" fill="#4e8c6e">
-          <animate attributeName="cy" values="130;160;130" dur="3.5s" repeatCount="indefinite" />
-        </circle>
-      </g>
-
-      {/* 整体柔光蒙版，让前景更亮 */}
-      <rect width="640" height="360" fill="url(#iso-sky)" opacity="0.08" />
+      {renderAgv(4.8, 5.2, '#c79360', '#f5c76b')}
     </svg>
   );
 }

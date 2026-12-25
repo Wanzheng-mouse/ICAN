@@ -10,20 +10,19 @@
 .hero-banner {
   position: relative;
   isolation: isolate;
-  background: linear-gradient(125deg, #fbf6ef 0%, #f4ebe0 56%, #ede0d0 100%);
-  border-radius: 20px;
+  background: linear-gradient(128deg, #fcf8f2 0%, #f5ece0 52%, #ebddcc 100%);
+  border-radius: 22px;
   padding: 36px 40px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 32px;
+  gap: 36px;
   margin-bottom: 18px;
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(74, 54, 38, 0.08);
+  box-shadow: 0 12px 32px rgba(74, 54, 38, 0.08);
   border: 1px solid rgba(181, 131, 95, 0.24);
 }
 
-/* subtle corner tint (no filter: blur to avoid GPU repaint jank on route switch) */
 .hero-banner::before,
 .hero-banner::after {
   content: '';
@@ -33,91 +32,185 @@
   pointer-events: none;
 }
 .hero-banner::before {
-  width: 360px; height: 360px;
+  width: 380px; height: 380px;
   right: -80px; top: -180px;
-  background: radial-gradient(circle, rgba(200, 138, 85, 0.16), transparent 68%);
+  background: radial-gradient(circle, rgba(200, 138, 85, 0.18), transparent 68%);
 }
 .hero-banner::after {
-  width: 280px; height: 280px;
-  left: -60px; bottom: -180px;
-  background: radial-gradient(circle, rgba(78, 140, 110, 0.12), transparent 68%);
+  width: 300px; height: 300px;
+  left: -80px; bottom: -180px;
+  background: radial-gradient(circle, rgba(78, 140, 110, 0.11), transparent 68%);
 }
 
-/* delicate architectural grid texture */
 .grid-overlay {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-image: linear-gradient(rgba(142, 108, 78, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(142, 108, 78, 0.055) 1px, transparent 1px);
-  background-size: 32px 32px;
+  background-image: linear-gradient(rgba(142, 108, 78, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(142, 108, 78, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
   pointer-events: none;
 }
 
-.hero-text { flex: 1; max-width: 660px; padding-right: 12px; position: relative; z-index: 1; }
+.hero-text {
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #7d4f28;
+  background: rgba(255, 250, 243, 0.85);
+  border: 1px solid rgba(181, 131, 95, 0.32);
+  box-shadow: 0 2px 8px rgba(125, 79, 40, 0.06);
+  margin-bottom: 18px;
+}
+
+.hero-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #4e8c6e;
+  box-shadow: 0 0 0 3px rgba(78, 140, 110, 0.22);
+}
 
 .hero-title {
-  font-size: clamp(28px, 2.8vw, 38px);
+  font-size: clamp(30px, 3vw, 42px);
   font-weight: 800;
-  color: #2f251e;
-  line-height: 1.24;
-  letter-spacing: -0.025em;
-  margin: 0 0 12px;
-  white-space: pre-line;
-  text-shadow: none;
+  color: #2b211a;
+  line-height: 1.22;
+  letter-spacing: -0.03em;
+  margin: 0 0 14px;
 }
 
-.hero-subtitle {
-  font-size: 14.5px;
-  color: #6b5848;
-  margin: 0 0 22px;
-  line-height: 1.72;
-  max-width: 540px;
-}
-
-/* clean stat strip under the hero copy */
-.hero-stats {
-  display: flex;
-  gap: 28px;
-  flex-wrap: wrap;
-  padding-top: 14px;
-  border-top: 1px solid rgba(181, 131, 95, 0.22);
-}
-.hero-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.hero-stat-value {
-  font-size: 24px;
-  font-weight: 800;
-  color: #9e6539;
-  line-height: 1.1;
-  background: linear-gradient(120deg, #a6693c, #c98850);
+.hero-title-accent {
+  background: linear-gradient(120deg, #8f5629 0%, #c4844c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
+.hero-subtitle {
+  font-size: 15px;
+  color: #6b5848;
+  margin: 0 0 24px;
+  line-height: 1.72;
+  max-width: 480px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.hero-btn-primary.ant-btn {
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-weight: 600;
+  background: linear-gradient(135deg, #a66f46 0%, #8c5a34 100%);
+  border: none;
+  box-shadow: 0 8px 20px rgba(140, 90, 52, 0.26);
+}
+.hero-btn-primary.ant-btn:hover {
+  background: linear-gradient(135deg, #b57b50 0%, #99633a 100%) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(140, 90, 52, 0.34);
+}
+
+.hero-btn-secondary.ant-btn {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  color: #5a4434;
+  background: rgba(255, 252, 247, 0.9);
+  border: 1px solid rgba(181, 131, 95, 0.36);
+}
+.hero-btn-secondary.ant-btn:hover {
+  color: #3f2e22 !important;
+  border-color: #a66f46 !important;
+  background: #fffaf3 !important;
+}
+
+.hero-stats-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  padding: 14px 22px;
+  border-radius: 14px;
+  background: rgba(255, 251, 245, 0.86);
+  border: 1px solid rgba(181, 131, 95, 0.24);
+  box-shadow: 0 4px 14px rgba(74, 54, 38, 0.05);
+}
+
+.hero-stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-stat-value {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.05;
+  background: linear-gradient(120deg, #985e31, #c98850);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
 .hero-stat-label {
   font-size: 12px;
   color: #7c6857;
-  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
-.hero-image {
-  width: 460px;
-  height: 268px;
-  flex-shrink: 0;
-  position: relative;
-  z-index: 1;
-  border-radius: 16px;
-  overflow: hidden;
-  background: #fffaf3;
-  border: 1px solid rgba(181, 131, 95, 0.22);
-  box-shadow: 0 14px 32px rgba(74, 54, 38, 0.1);
+.hero-stat-divider {
+  width: 1px;
+  height: 30px;
+  background: rgba(181, 131, 95, 0.24);
 }
-/* keep the inner illustration bright instead of a darker plate */
-.hero-image > :first-child { width: 100%; height: 100%; }
+
+/* Right Isometric Digital Twin Showcase — blended naturally onto warm hero canvas */
+.hero-showcase {
+  min-width: 0;
+  border-radius: 18px;
+  overflow: visible;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-showcase-canvas {
+  width: 100%;
+  aspect-ratio: 640 / 330;
+  background: transparent;
+  overflow: visible;
+}
+
+@media (max-width: 1080px) {
+  .hero-banner {
+    grid-template-columns: 1fr;
+    padding: 28px 24px;
+    gap: 24px;
+  }
+  .hero-stats-bar {
+    display: flex;
+    width: 100%;
+    justify-content: space-around;
+  }
+}
 
 /* =========================================================
    Layout

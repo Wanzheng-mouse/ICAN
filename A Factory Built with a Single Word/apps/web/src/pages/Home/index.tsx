@@ -664,63 +664,57 @@ export default function Home() {
       {/* Hero Banner */}
       <div className="hero-banner">
         <div className="grid-overlay" aria-hidden="true" />
-        <div className="hero-signal hero-signal-one" aria-hidden="true" />
-        <div className="hero-signal hero-signal-two" aria-hidden="true" />
         <div className="hero-text">
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '4px 12px',
-              borderRadius: 999,
-              fontSize: 12,
-              fontWeight: 600,
-              color: '#8e5a31',
-              background: 'rgba(200, 138, 85, 0.14)',
-              border: '1px solid rgba(200, 138, 85, 0.28)',
-              marginBottom: 14,
-            }}
-          >
-            ✨ 参数化黄金样板 · 一言直达 3D 数字孪生
+          <div className="hero-eyebrow">
+            <span className="hero-eyebrow-dot" aria-hidden="true" />
+            参数化黄金样板 · 一言直达 3D 数字孪生
           </div>
-          <h1 className="hero-title">{homeHero.title}</h1>
+          <h1 className="hero-title">
+            用自然语言，
+            <br />
+            <span className="hero-title-accent">生成并进化</span>无人仓方案
+          </h1>
           <p className="hero-subtitle">{homeHero.subtitle}</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
+          <div className="hero-actions">
             <Button
               type="primary"
               size="large"
               icon={<RocketOutlined />}
+              className="hero-btn-primary"
               onClick={() => document.querySelector<HTMLTextAreaElement>('.requirement-input')?.focus()}
-              style={{ borderRadius: 10, fontWeight: 600 }}
             >
               一句话开始造厂
             </Button>
             <Button
               size="large"
+              className="hero-btn-secondary"
               onClick={() => navigate('/resource')}
-              style={{ borderRadius: 10, borderColor: 'rgba(142, 108, 78, 0.35)', color: '#5c4636' }}
             >
               浏览黄金样板库
             </Button>
           </div>
-          <div className="hero-stats">
-            <div className="hero-stat">
+          <div className="hero-stats-bar">
+            <div className="hero-stat-item">
               <span className="hero-stat-value">{homeTemplatePresets.length}</span>
               <span className="hero-stat-label">行业场景模板</span>
             </div>
-            <div className="hero-stat">
+            <div className="hero-stat-divider" aria-hidden="true" />
+            <div className="hero-stat-item">
               <span className="hero-stat-value">{steps.length}</span>
               <span className="hero-stat-label">智能生成步骤</span>
             </div>
-            <div className="hero-stat">
+            <div className="hero-stat-divider" aria-hidden="true" />
+            <div className="hero-stat-item">
               <span className="hero-stat-value">{features.length}</span>
               <span className="hero-stat-label">核心能力模块</span>
             </div>
           </div>
         </div>
-        <div className="hero-image">
-          <HeroIllustration variant="isometric" height={260} />
+
+        <div className="hero-showcase">
+          <div className="hero-showcase-canvas">
+            <HeroIllustration variant="isometric" height={272} />
+          </div>
         </div>
       </div>
 
