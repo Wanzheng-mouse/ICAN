@@ -1,0 +1,498 @@
+/* ============================================================
+   一言造厂 · 仿真空间 — 工业数字孪生控制中心
+   视觉系统由 src/styles/tokens.css 的 Design Tokens 驱动
+   ============================================================ */
+
+/* ============ 整体布局 ============ */
+.sim-control-page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--header-height) - 28px);
+  border-radius: 18px;
+  border: 1px solid var(--sim-border-soft);
+  background: linear-gradient(160deg, var(--sim-bg) 0%, var(--sim-surface-1) 52%, #241d17 100%);
+  color: var(--sim-text-primary);
+  overflow: hidden;
+  font-family: var(--font-sans);
+  box-shadow: 0 16px 40px rgba(42, 31, 22, 0.14);
+}
+
+/* ============ 顶部工具栏 ============ */
+.sim-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  background: rgba(30, 24, 19, 0.94);
+  border-bottom: 1px solid var(--sim-border-soft);
+  backdrop-filter: blur(10px);
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sim-toolbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 560px; flex-wrap: wrap; }
+.sim-project-block { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sim-project-label {
+  font-size: 11px; color: var(--sim-text-tertiary);
+  letter-spacing: 0.08em; font-weight: 500;
+}
+.sim-project-name {
+  font-size: 16px; font-weight: 600; color: var(--sim-text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px;
+}
+.sim-status-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+.sim-status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+  animation: sim-pulse 1.6s infinite;
+}
+@keyframes sim-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.sim-status-running { color: var(--status-running); }
+.sim-status-paused { color: var(--status-warning); }
+.sim-status-idle { color: var(--sim-text-disabled); }
+.sim-status-completed { color: var(--status-running-text, #86efac); }
+.sim-status-error { color: var(--status-error); }
+
+.sim-toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sim-time-display {
+  font-family: var(--font-mono);
+  font-size: 14px; color: var(--color-cyan);
+  background: rgba(201, 164, 124, 0.1);
+  border: 1px solid rgba(201, 164, 124, 0.28);
+  padding: 4px 10px; border-radius: var(--radius-sm);
+  height: 28px; display: inline-flex; align-items: center;
+}
+
+/* ---------- 仿真统计 Badge（统一 28px） ---------- */
+.sim-stat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(181, 131, 95, 0.12);
+  border: 1px solid rgba(201, 164, 124, 0.24);
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.sim-stat-badge .sim-stat-label { color: #b8a898; }
+.sim-stat-badge .sim-stat-value { color: #f6efe7; font-weight: 600; }
+.sim-stat-badge .sim-stat-time { color: var(--color-cyan); font-weight: 600; }
+
+/* ---------- 仿真控制按钮（根因修复：显式覆盖 AntD 全部状态，禁用不透明） ---------- */
+.sim-btn-primary.ant-btn {
+  background: var(--btn-primary-bg) !important;
+  border: 1px solid var(--btn-primary-border) !important;
+  color: var(--btn-primary-text) !important;
+  box-shadow: 0 6px 16px rgba(145, 96, 63, 0.28);
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+.sim-btn-primary.ant-btn:hover:not(:disabled) {
+  background: var(--btn-primary-hover) !important;
+  color: #ffffff !important;
+}
+.sim-btn-primary.ant-btn:active:not(:disabled),
+.sim-btn-primary.ant-btn:focus:not(:disabled) {
+  background: var(--color-primary-strong) !important;
+  color: #ffffff !important;
+  box-shadow: var(--focus-ring) !important;
+}
+
+.sim-btn-secondary.ant-btn {
+  background: var(--btn-secondary-bg) !important;
+  border: 1px solid var(--btn-secondary-border) !important;
+  color: var(--btn-secondary-text) !important;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+.sim-btn-secondary.ant-btn:hover:not(:disabled) {
+  background: var(--btn-secondary-hover) !important;
+  color: #ffffff !important;
+}
+.sim-btn-secondary.ant-btn:focus:not(:disabled) {
+  box-shadow: var(--focus-ring) !important;
+}
+
+.sim-btn-danger.ant-btn {
+  background: var(--btn-danger-bg) !important;
+  border: 1px solid var(--btn-danger-border) !important;
+  color: var(--btn-danger-text) !important;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+.sim-btn-danger.ant-btn:hover:not(:disabled) {
+  background: rgba(251, 113, 133, 0.22) !important;
+  border-color: var(--color-danger) !important;
+  color: #ffffff !important;
+}
+.sim-btn-danger.ant-btn:focus:not(:disabled) {
+  box-shadow: var(--focus-ring) !important;
+}
+
+/* Disabled：显式颜色，opacity 1（禁止 AntD 半透明白底） */
+.sim-btn-primary.ant-btn:disabled,
+.sim-btn-secondary.ant-btn:disabled,
+.sim-btn-danger.ant-btn:disabled {
+  background: var(--btn-disabled-bg) !important;
+  border-color: var(--btn-disabled-border) !important;
+  color: var(--btn-disabled-text) !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+/* 大号按钮（空状态 CTA） */
+.sim-btn-primary.ant-btn-lg {
+  height: 40px;
+  padding: 0 20px;
+  font-size: 14px;
+}
+.sim-btn-secondary.ant-btn-lg {
+  height: 40px;
+  padding: 0 20px;
+  font-size: 14px;
+}
+
+/* ============ 主体布局（无内部第二套 Sidebar，全局 Sidebar 由 ConsoleLayout 提供） ============ */
+.sim-main-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+
+/* 中央区域 */
+.sim-center { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+
+/* 数字孪生 3D 画布 */
+.sim-canvas-wrap {
+  flex: 1; margin: 10px 12px; border-radius: var(--radius-lg);
+  background: var(--sim-bg);
+  border: 1px solid var(--sim-border-soft);
+  position: relative; overflow: hidden;
+  min-height: 260px;
+  box-shadow: inset 0 0 60px rgba(24, 18, 12, 0.42), var(--shadow-panel);
+}
+/* 3D 渲染根容器：占满画布区域，保证 WebGL 场景可见 */
+.sim-3d-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.sim-3d-root canvas {
+  display: block;
+  touch-action: none;
+}
+.sim-canvas-wrap::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(rgba(201, 164, 124, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201, 164, 124, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.sim-canvas-hud {
+  position: absolute; top: 10px; left: 10px; z-index: 5;
+  display: flex; gap: 6px; align-items: center;
+  pointer-events: none;
+}
+.sim-canvas-title {
+  font-size: 11px; font-weight: 600; color: var(--sim-canvas-title);
+  letter-spacing: 0.05em;
+  background: rgba(34, 27, 22, 0.88); padding: 4px 9px; border-radius: var(--radius-sm);
+  border: 1px solid #4d4035;
+  white-space: nowrap;
+}
+@media (max-width: 1360px) {
+  .sim-canvas-title { display: none; }
+}
+.sim-live-tag {
+  background: rgba(52, 211, 153, 0.1) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #6ee7b7 !important;
+  font-size: 11px;
+}
+.sim-legend {
+  position: absolute; bottom: 12px; left: 12px; z-index: 5;
+  display: flex; gap: 14px; background: var(--sim-label-bg);
+  padding: 6px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--sim-border-soft);
+  backdrop-filter: blur(6px);
+}
+.sim-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--sim-text-secondary); }
+.sim-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* 右侧智能体面板 */
+.sim-agent-panel {
+  width: 285px; flex-shrink: 0;
+  background: var(--sim-surface-1);
+  border-left: 1px solid var(--sim-border-soft);
+  padding: 12px;
+  overflow-y: auto;
+}
+.sim-panel-title {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 14px; font-weight: 600; color: var(--sim-text-primary);
+  margin-bottom: 12px;
+}
+.sim-panel-title::before {
+  content: ''; width: 3px; height: 14px; background: var(--color-primary);
+  border-radius: 2px; margin-right: 8px;
+}
+/* 深色半透明智能体卡片（替换 antd 白色 Card） */
+.sim-agent-card {
+  background: var(--sim-surface-2);
+  border: 1px solid var(--sim-border);
+  border-radius: var(--radius-md);
+  padding: 9px 10px; margin-bottom: 8px;
+  transition: background var(--transition-base), border-color var(--transition-base);
+  cursor: pointer;
+}
+.sim-agent-card:hover {
+  background: var(--sim-surface-3);
+  border-color: var(--sim-border-strong);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+.sim-agent-card.running { border-left: 3px solid var(--status-running); }
+.sim-agent-card.idle { border-left: 3px solid var(--status-standby); }
+.sim-agent-card.warning { border-left: 3px solid var(--status-warning); }
+.sim-agent-card.error { border-left: 3px solid var(--status-error); }
+.sim-agent-card .agent-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sim-agent-card .agent-card-icon {
+  width: 30px; height: 30px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;
+  font-size: 15px; color: var(--color-cyan);
+  background: rgba(201, 164, 124, 0.12); border: 1px solid rgba(201, 164, 124, 0.25);
+}
+.sim-agent-card .agent-card-name { font-size: 14px; font-weight: 600; flex: 1; color: var(--sim-text-primary); }
+.sim-agent-card .agent-card-status { font-size: 11px; display: flex; align-items: center; gap: 4px; font-weight: 500; }
+.sim-agent-card .agent-card-status .status-dot { width: 6px; height: 6px; border-radius: 50%; animation: sim-pulse 1.8s infinite; }
+.sim-agent-card .agent-card-task { font-size: 12px; color: var(--sim-text-secondary); margin-bottom: 8px; line-height: var(--lh-aux); }
+.sim-agent-card .agent-card-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sim-agent-card .agent-metric { background: rgba(181, 131, 95, 0.1); border: 1px solid var(--sim-border-soft); border-radius: var(--radius-sm); padding: 6px 8px; }
+.sim-agent-card .agent-metric-label { font-size: 11px; color: var(--sim-text-tertiary); }
+.sim-agent-card .agent-metric-value { font-size: 13px; font-weight: 600; font-family: var(--font-mono); color: #e5c49d; }
+
+/* 底部数据区（min-height 260px / max 300px，内部 overflow auto） */
+.sim-bottom {
+  height: min(300px, 32vh); min-height: 260px; flex-shrink: 0;
+  display: grid; grid-template-columns: 1.1fr 1fr 1fr;
+  border-top: 1px solid var(--sim-border-soft);
+  background: var(--sim-surface-1);
+}
+.sim-bottom-panel {
+  padding: 12px 16px;
+  border-right: 1px solid var(--sim-border-soft);
+  overflow: auto; display: flex; flex-direction: column; min-width: 0;
+}
+.sim-bottom-panel:last-child { border-right: none; }
+.sim-bottom-title {
+  font-size: 13px; font-weight: 600; color: var(--sim-text-primary);
+  margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+}
+.sim-bottom-title::before { content: ''; width: 3px; height: 12px; background: var(--color-cyan); border-radius: 2px; }
+
+/* 任务日志（正文用 --sim-log-body，禁止深蓝灰） */
+.sim-task-log {
+  flex: 1; overflow-y: auto;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: var(--lh-aux);
+}
+.log-line { display: flex; gap: 8px; padding: 2px 0; color: var(--sim-log-body); }
+.log-line:hover { background: rgba(181, 131, 95, 0.08); }
+.log-time { color: var(--sim-log-time); flex-shrink: 0; font-family: var(--font-mono); font-size: 11px; }
+.log-level-info { color: var(--color-info); }
+.log-level-warn { color: var(--status-warning-text); }
+.log-level-error { color: var(--status-error-text); }
+.log-level-success { color: var(--status-running-text); }
+
+/* 指标区 */
+.sim-metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; align-content: start; }
+.sim-metric-card {
+  background: var(--sim-surface-2); border: 1px solid var(--sim-border-soft);
+  border-radius: var(--radius-sm); padding: 8px 12px;
+  transition: border-color var(--transition-base), background var(--transition-base);
+}
+.sim-metric-card:hover { border-color: var(--sim-border-strong); background: var(--sim-surface-3); }
+.sim-metric-label { font-size: 12px; color: var(--sim-text-tertiary); margin-bottom: 2px; }
+.sim-metric-value { font-size: var(--fs-data); font-weight: 700; font-family: var(--font-mono); line-height: 1.2; }
+.sim-metric-value .sim-metric-unit { font-size: 12px; font-weight: 400; color: var(--sim-metric-unit); margin-left: 2px; }
+.sim-metric-card.green .sim-metric-value { color: var(--status-running); }
+.sim-metric-card.blue .sim-metric-value { color: var(--color-info); }
+.sim-metric-card.yellow .sim-metric-value { color: var(--status-warning); }
+.sim-metric-card.red .sim-metric-value { color: var(--status-error); }
+.sim-metric-card.purple .sim-metric-value { color: var(--color-purple); }
+
+/* MetricsPanel（5 Tabs，唯一事实链 MetricsSnapshot） */
+.metrics-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
+.metrics-panel-header { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.metrics-panel-source { font-size: 11px; color: var(--sim-text-tertiary); margin-left: auto; }
+.metrics-tab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 4px; }
+.metrics-tab-cell {
+  background: var(--sim-surface-2); border: 1px solid var(--sim-border-soft);
+  border-radius: var(--radius-sm); padding: 8px 12px; cursor: default;
+}
+.metrics-tab-label { display: block; font-size: 11px; color: var(--sim-text-tertiary); margin-bottom: 2px; }
+.metrics-tab-value { font-size: var(--fs-data); font-weight: 700; font-family: var(--font-mono); color: #e5c49d; line-height: 1.2; }
+.metrics-panel-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: 1; min-height: 100%; padding: 8px 0; }
+.metrics-panel-empty .ant-empty { margin-block: 0; padding-block: 0; }
+.metrics-panel-hint { font-size: 12px; color: var(--sim-text-tertiary); }
+
+/* Runtime Inspector 触发按钮（仅开发模式） */
+.sim-view-control {
+  appearance: none;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sim-text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.sim-view-control:hover {
+  background: rgba(201, 164, 124, 0.16);
+  color: var(--sim-text-primary);
+}
+.sim-view-control[aria-pressed='true'] {
+  background: rgba(181, 131, 95, 0.24);
+  border-color: rgba(201, 164, 124, 0.34);
+  color: #f7f1e9;
+}
+.metrics-panel-empty .ant-empty-description {
+  color: #dfd2c4 !important;
+}
+.metrics-panel-hint {
+  color: #b4a393 !important;
+}
+.metrics-panel-empty .ant-empty-image svg {
+  opacity: 0.72;
+}
+.sim-inspector-toggle {
+  position: absolute; bottom: 8px; right: 8px; z-index: 30;
+  background: rgba(33, 28, 23, 0.88); color: #e5c49d;
+  border: 1px solid rgba(201, 164, 124, 0.35); border-radius: 6px;
+  font-size: 11px; padding: 3px 10px; cursor: pointer; font-family: var(--font-mono);
+}
+.sim-inspector-toggle:hover { background: rgba(74, 58, 45, 0.92); }
+
+/* 事件流 */
+.sim-events-list { flex: 1; overflow-y: auto; }
+.sim-event {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 0; font-size: 12px;
+  color: var(--sim-text-secondary);
+  border-bottom: 1px solid var(--sim-border-soft);
+  line-height: var(--lh-aux);
+}
+.sim-event-icon { font-size: 12px; flex-shrink: 0; }
+.sim-event .sim-event-time { color: var(--sim-log-time); font-family: var(--font-mono); font-size: 11px; flex-shrink: 0; }
+.sim-event-anomaly { color: var(--status-error-text); }
+.sim-event-optimize { color: #e5c49d; }
+.sim-event-complete { color: var(--status-running-text); }
+.sim-event-order { color: var(--color-info); }
+.sim-event-navigation { color: var(--color-info); }
+.sim-event-traffic { color: var(--status-warning-text); }
+.sim-event-robot { color: var(--color-purple); }
+.sim-event-energy { color: var(--status-warning-text); }
+.sim-event-packing { color: var(--color-purple); }
+
+/* 空状态 */
+.sim-empty-state {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px; text-align: center;
+  padding: 32px;
+  background: radial-gradient(ellipse at 50% 42%, rgba(181, 131, 95, 0.14), transparent 62%);
+}
+.sim-empty-illustration { position: relative; width: 280px; height: 180px; }
+.sim-empty-illustration svg { width: 100%; height: 100%; filter: drop-shadow(0 0 24px rgba(181, 131, 95, 0.22)); }
+.sim-empty-title { font-size: var(--fs-page-title); font-weight: 600; color: var(--sim-text-primary); }
+.sim-empty-desc { font-size: 13px; color: var(--sim-text-secondary); max-width: 420px; line-height: var(--lh-body); }
+.sim-empty-templates { display: flex; gap: 10px; margin-top: 6px; }
+.sim-empty-tpl {
+  padding: 8px 16px; border-radius: var(--radius-sm); cursor: pointer;
+  background: var(--sim-surface-2); border: 1px solid var(--sim-border-soft);
+  color: var(--sim-text-secondary); font-size: 13px; transition: all var(--transition-base);
+}
+.sim-empty-tpl:hover { border-color: var(--color-cyan); color: var(--color-cyan); }
+
+/* AGV 详情弹窗 */
+.agv-detail { padding: 8px 0; }
+.agv-detail .agv-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.agv-detail .agv-avatar { width: 44px; height: 44px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 22px; background: rgba(181, 131, 95, 0.16); border: 1px solid var(--sim-border-strong); }
+.agv-detail .agv-name { font-size: 16px; font-weight: 600; color: var(--sim-text-primary); }
+.agv-detail .agv-status { font-size: 12px; }
+.agv-detail .agv-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.agv-detail .agv-metric { background: var(--sim-surface-2); border: 1px solid var(--sim-border-soft); border-radius: var(--radius-sm); padding: 10px 12px; }
+.agv-detail .agv-metric-label { font-size: 12px; color: var(--sim-text-tertiary); }
+.agv-detail .agv-metric-value { font-size: 18px; font-weight: 600; color: var(--sim-text-primary); }
+
+/* 加载状态 */
+.sim-loading-state {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  color: var(--sim-text-secondary); font-size: 14px; gap: 10px;
+}
+
+/* 深色加载/错误卡片（覆盖 index.css 的浅色 .simulation-state-card） */
+.sim-control-page .simulation-state-card {
+  margin: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--sim-surface-2);
+  border: 1px solid var(--sim-border-soft);
+  box-shadow: var(--shadow-panel);
+  color: var(--sim-text-primary);
+  min-height: 480px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+}
+.sim-control-page .simulation-state-card .ant-alert {
+  background: var(--sim-surface-2);
+  border: 1px solid var(--sim-border-soft);
+  color: var(--sim-text-primary);
+  max-width: 640px;
+}
+.sim-control-page .simulation-state-card .ant-alert-message {
+  color: var(--sim-text-primary);
+}
+.sim-control-page .simulation-state-card .ant-alert-description {
+  color: var(--sim-text-secondary);
+}
+
+/* 响应式 */
+@media (max-width: 1400px) {
+  .sim-agent-panel { width: 260px; }
+  .sim-bottom { grid-template-columns: 1fr 1fr; }
+  .sim-bottom-panel:nth-child(3) { display: none; }
+}
+@media (max-width: 1100px) {
+  .sim-agent-panel { display: none; }
+  .sim-bottom { grid-template-columns: 1fr; height: auto; max-height: 300px; }
+}
+.sim-bottom.sim-bottom-tabs {
+  display: block;
+  height: min(278px, 30vh);
+  min-height: 230px;
+  padding: 0 16px 12px;
+  overflow: hidden;
+}
+.sim-bottom-tabs .ant-tabs { height: 100%; display: flex; flex-direction: column; color: var(--sim-text-primary); }
+.sim-bottom-tabs .ant-tabs-nav { margin: 0 0 8px; flex-shrink: 0; }
+.sim-bottom-tabs .ant-tabs-nav::before { border-color: var(--sim-border-soft) !important; }
+.sim-bottom-tabs .ant-tabs-tab,
+.sim-bottom-tabs .ant-tabs-tab .ant-tabs-tab-btn { padding: 11px 2px 9px; color: #c8b8a8 !important; }
+.sim-bottom-tabs .ant-tabs-tab .ant-tabs-tab-btn { padding: 0; }
+.sim-bottom-tabs .ant-tabs-tab:hover .ant-tabs-tab-btn { color: #f7f1e9 !important; }
+.sim-bottom-tabs .ant-tabs-tab-active .ant-tabs-tab-btn { color: #e5c49d !important; font-weight: 600; }
+.sim-bottom-tabs .ant-tabs-ink-bar { background: #c9a47c !important; }
+.sim-bottom-tabs .ant-tabs-content-holder { flex: 1; min-height: 0; height: auto; }
+.sim-bottom-tabs .ant-tabs-content,
+.sim-bottom-tabs .ant-tabs-tabpane { height: 100%; min-height: 0; }
+.sim-bottom-tabs .ant-tabs-tabpane { overflow: auto; padding: 2px 0 8px; }
+@media (max-width: 720px) {
+  .sim-bottom.sim-bottom-tabs { height: 248px; min-height: 220px; padding-inline: 10px; }
+}
