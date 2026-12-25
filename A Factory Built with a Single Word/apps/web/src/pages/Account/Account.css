@@ -1,0 +1,193 @@
+/* ===== Account Layout (two-column desktop, tabs mobile) ===== */
+
+.account-layout {
+  display: flex;
+  gap: var(--space-6);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px var(--page-padding-x) var(--page-padding-bottom);
+}
+
+.account-layout-mobile {
+  padding: 0;
+}
+
+.account-sidebar {
+  width: 224px;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.account-side-menu {
+  background: #fff;
+  border: 1px solid #eef0f4;
+  border-radius: 10px;
+  padding: 6px;
+  position: sticky;
+  top: 80px;
+}
+
+.account-side-menu .ant-menu-item {
+  border-radius: 6px;
+  margin: 2px 0;
+  font-size: 14px;
+  color: #1f2937;
+}
+
+.account-side-menu .ant-menu-item-selected {
+  background: #f5ede3 !important;
+  color: #8d5e40 !important;
+  font-weight: 600;
+  border-left: 3px solid #b5835f;
+  margin-left: -3px;
+}
+
+.account-main {
+  flex: 1;
+  min-width: 0;
+  max-width: 880px;
+}
+
+/* ===== Profile Page ===== */
+
+.account-content-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.account-info-panel {
+  margin-bottom: 0;
+}
+
+.info-card {
+  border-radius: 10px;
+}
+
+.info-card-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.account-avatar-wrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.account-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #eef0f4;
+  object-fit: cover;
+}
+
+.avatar-edit {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #b5835f;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  cursor: pointer;
+  border: 2px solid #fff;
+}
+
+.account-name {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 2px;
+  color: #1f2937;
+}
+
+.account-role {
+  color: #6b7280;
+  margin: 0;
+  font-size: 13px;
+}
+
+.info-meta {
+  display: flex;
+  gap: 24px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #eef0f4;
+}
+
+.info-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.profile-descriptions .ant-descriptions-item-label {
+  font-weight: 600;
+  color: #6b7280;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.profile-value {
+  font-size: 14px;
+  color: #1f2937;
+}
+
+.profile-readonly {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-left: 6px;
+}
+
+/* ===== Preferences ===== */
+
+.pref-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid #eef0f4;
+}
+
+.pref-row:last-child { border-bottom: none; }
+.pref-desc { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+
+/* ===== Mobile ===== */
+@media (max-width: 900px) {
+  .account-layout {
+    flex-direction: column;
+    padding: 16px;
+  }
+  .account-sidebar { width: 100%; }
+  .account-main { max-width: 100%; }
+}
+.pref-control { width: 200px; }
+.pref-row > div:first-child { min-width: 0; padding-right: 20px; }
+.pref-row .ant-typography { color: var(--shell-text-primary); }
+.pref-desc { color: var(--shell-text-secondary); line-height: 1.55; }
+
+html[data-theme='dark'] .account-side-menu { border-color: var(--shell-border); background: var(--card-bg); }
+html[data-theme='dark'] .account-side-menu .ant-menu-item,
+html[data-theme='dark'] .account-name,
+html[data-theme='dark'] .profile-value { color: var(--shell-text-primary); }
+html[data-theme='dark'] .pref-row,
+html[data-theme='dark'] .info-meta { border-color: var(--shell-border); }
+
+@media (max-width: 640px) {
+  .account-layout { padding: 0; }
+  .pref-row { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .pref-control { width: 100%; }
+}
